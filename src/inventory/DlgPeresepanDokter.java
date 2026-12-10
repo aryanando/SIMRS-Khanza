@@ -333,32 +333,7 @@ public final class DlgPeresepanDokter extends javax.swing.JDialog {
             resepdokter.SetResepPerCaraBayar();
         }
     }    
-    
-
-        try {
-            RESEPRAJALKEPLAN = koneksiDB.RESEPRAJALKEPLAN();
-        } catch (Exception e) {
-            RESEPRAJALKEPLAN = "no";
-        }
-
-        try {
-            NOTIFMAKSIMALNOMINALRESEPRAJAL = koneksiDB.NOTIFMAKSIMALNOMINALRESEPRAJAL();
-        } catch (Exception e) {
-            NOTIFMAKSIMALNOMINALRESEPRAJAL = "no";
-        }
-
-        try {
-            MAKSIMALNOMINALRESEPRAJAL = koneksiDB.MAKSIMALNOMINALRESEPRAJAL();
-        } catch (Exception e) {
-            MAKSIMALNOMINALRESEPRAJAL = 0;
-        }
-
-        try {
-            TANGGALMUNDUR = koneksiDB.TANGGALMUNDUR();
-        } catch (Exception e) {
-            TANGGALMUNDUR = "yes";
-        }
-    }
+   
 
     /**
      * This method is called from within the constructor to initialize the form.

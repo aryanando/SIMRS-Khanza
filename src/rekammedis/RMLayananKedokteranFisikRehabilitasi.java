@@ -192,7 +192,7 @@ public final class RMLayananKedokteranFisikRehabilitasi extends javax.swing.JDia
     private void initComponents() {
 
         LoadHTML = new widget.editorpane();
-        jPopupMenu1 = new javax.swing.JPopupMenu();
+        jPopupMenu1 = new widget.PopupMenu();
         MnLayananRehab = new javax.swing.JMenuItem();
         MnLayananProgramKFR = new javax.swing.JMenuItem();
         MnLayananProtokolTerapi = new javax.swing.JMenuItem();

@@ -176,7 +176,7 @@ public final class RMLayananProgramKFR extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        jPopupMenu1 = new javax.swing.JPopupMenu();
+        jPopupMenu1 = new widget.PopupMenu();
         MnCetakLayananProgramKFR = new javax.swing.JMenuItem();
         MnCetakLembarPendampingan = new javax.swing.JMenuItem();
         MnCetakLayananProgramKFR1 = new javax.swing.JMenuItem();
@@ -1603,7 +1603,10 @@ public final class RMLayananProgramKFR extends javax.swing.JDialog {
                     + "layanan_kedokteran_fisik_rehabilitasi.suspek_penyakit_kerja,"
                     + "layanan_kedokteran_fisik_rehabilitasi.keterangan_suspek_penyakit_kerja,"
                     + "kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,"
-                    + "propinsi.nm_prop,poliklinik.nm_poli,pasien.alamat "
+                    + "propinsi.nm_prop,poliklinik.nm_poli,pasien.alamat,"
+                    + "pemeriksaan_ralan.tgl_perawatan,pemeriksaan_ralan.jam_rawat,"
+                    + "pemeriksaan_ralan.keluhan,pemeriksaan_ralan.pemeriksaan,"
+                    + "pemeriksaan_ralan.penilaian,pemeriksaan_ralan.rtl "
                     + "from layanan_program_kfr "
                     + "inner join reg_periksa on layanan_program_kfr.no_rawat=reg_periksa.no_rawat "
                     + "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "
@@ -1617,6 +1620,12 @@ public final class RMLayananProgramKFR extends javax.swing.JDialog {
                     + "layanan_program_kfr.no_rawat_layanan "
                     + "inner join dokter "
                     + "on layanan_kedokteran_fisik_rehabilitasi.kd_dokter=dokter.kd_dokter "
+                    + "left join pemeriksaan_ralan "
+                    + "on pemeriksaan_ralan.no_rawat=reg_periksa.no_rawat "
+                    + "and concat(pemeriksaan_ralan.tgl_perawatan,' ',pemeriksaan_ralan.jam_rawat)= "
+                    + "(select max(concat(pr2.tgl_perawatan,' ',pr2.jam_rawat)) "
+                    + "from pemeriksaan_ralan pr2 "
+                    + "where pr2.no_rawat=reg_periksa.no_rawat) "
                     //                    + "where layanan_program_kfr.no_rawat_layanan='"
                     + "where layanan_program_kfr.no_rawat='"
                     + tbObat.getValueAt(tbObat.getSelectedRow(), 0).toString() + "' "

@@ -16,6 +16,7 @@ import javax.swing.table.TableColumn;
 import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
+import fungsi.sekuelHastaApi;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.event.KeyEvent;
@@ -46,6 +47,7 @@ import org.springframework.http.MediaType;
 public final class SatuSehatKirimMedication extends javax.swing.JDialog {
     private final DefaultTableModel tabMode;
     private sekuel Sequel=new sekuel();
+    private String reqLog = "", resLog = "";
     private validasi Valid=new validasi();
     private Connection koneksi=koneksiDB.condb();
     private PreparedStatement ps;
@@ -505,11 +507,50 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
         }
     }//GEN-LAST:event_BtnCariKeyPressed
 
+    private void simpanLogSatuSehat(String noRawat, String resource, String url,
+            String req, String res, String status, String pesan) {
+        boolean tersimpan = false;
+        try {
+            // menyimpantf2 mengembalikan true/false dan tidak memunculkan popup
+            tersimpan = new sekuelHastaApi().menyimpantf2("log_satusehat", "NULL,now(),?,?,?,?,?,?,?", "No.Rawat", 7, new String[]{
+                noRawat, resource, url, req, res, status, pesan
+            });
+        } catch (Exception e) {
+            System.out.println("Gagal simpan log ke database : " + e);
+        }
+        if (!tersimpan) {
+            simpanLogFile(noRawat, resource, url, req, res, status, pesan);
+        }
+    }
+
+    private void simpanLogFile(String noRawat, String resource, String url,
+            String req, String res, String status, String pesan) {
+        try {
+            java.io.File dir = new java.io.File("log");
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            try (java.io.FileWriter fw = new java.io.FileWriter(new java.io.File(dir, "satusehat_log_gagal.txt"), true)) {
+                fw.write("[" + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date()) + "] "
+                        + "no_rawat=" + noRawat + " | resource=" + resource + " | url=" + url
+                        + " | status=" + status + " | pesan=" + pesan + System.lineSeparator()
+                        + "REQUEST: " + req + System.lineSeparator()
+                        + "RESULT: " + res + System.lineSeparator()
+                        + "----" + System.lineSeparator());
+            }
+        } catch (Exception e) {
+            System.out.println("Gagal simpan log ke file : " + e);
+        }
+    }
+
+
+
     private void BtnKirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
             if(tbObat.getValueAt(i,0).toString().equals("true")&&tbObat.getValueAt(i,9).toString().equals("")){
                 try {
                     try{
+                        reqLog = ""; resLog = "";   // [LOG+]
                         headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
                         headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -563,11 +604,15 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
                                 "}";
                         System.out.println("URL : "+link+"/Medication");
                         System.out.println("Request JSON : "+json);
+                        reqLog = json;   // [LOG+]
                         requestEntity = new HttpEntity(json,headers);
                         json=api.getRest().exchange(link+"/Medication", HttpMethod.POST, requestEntity, String.class).getBody();
+                        resLog = json;   // [LOG+]
                         System.out.println("Result JSON : "+json);
                         root = mapper.readTree(json);
                         response = root.path("id");
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication",   // [LOG+]
+                            reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                         if(!response.asText().equals("")){
                             if(Sequel.menyimpantf2("satu_sehat_medication","?,?","Obat/Alkes",2,new String[]{
                                 tbObat.getValueAt(i,3).toString(),response.asText()
@@ -576,11 +621,27 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
                                 tbObat.setValueAt(false,i,0);
                             }
                         }
+                    }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                        System.out.println("Notifikasi Bridging : "+e);
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication",   // [LOG+]
+                                reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                    }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                        // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                        System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication", reqLog,   // [LOG+]
+                                resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                     }catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication",   // [LOG+]
+                                reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
+                    try {   // [LOG+]
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                    } catch (Exception ex) {   // [LOG+]
+                        simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                    }   // [LOG+]
                 }
             }
         }
@@ -657,12 +718,22 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
                                 "}";
                         System.out.println("URL : "+link+"/Medication/"+tbObat.getValueAt(i,9).toString());
                         System.out.println("Request JSON : "+json);
+                        reqLog = json;   // [LOG+]
                         requestEntity = new HttpEntity(json,headers);
                         json=api.getRest().exchange(link+"/Medication/"+tbObat.getValueAt(i,9).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                        resLog = json;   // [LOG+]
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication/"+tbObat.getValueAt(i,9).toString(),   // [LOG+]
+                                reqLog, resLog, "OK", "");   // [LOG+]
                         System.out.println("Result JSON : "+json);
                         tbObat.setValueAt(false,i,0);
+                    }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                        System.out.println("Notifikasi Bridging : "+e);
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication/"+tbObat.getValueAt(i,9).toString(),   // [LOG+]
+                                reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                     }catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
+                        simpanLogSatuSehat(tbObat.getValueAt(i, 3).toString(), "Medication", link+"/Medication/"+tbObat.getValueAt(i,9).toString(),   // [LOG+]
+                                reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);

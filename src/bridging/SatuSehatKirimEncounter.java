@@ -1,8 +1,10 @@
 /*
   by Mas Elkhanza
  */
-
 package bridging;
+
+import fungsi.sekuelHastaApi;
+import fungsi.koneksiDBHastaApi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,135 +45,142 @@ import org.springframework.http.MediaType;
  * @author dosen
  */
 public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
+
+    private Connection koneksiHastaApi = koneksiDBHastaApi.condb();
+    private String reqLog = "", resLog = "";
+
     private final DefaultTableModel tabMode;
-    private sekuel Sequel=new sekuel();
-    private validasi Valid=new validasi();
-    private Connection koneksi=koneksiDB.condb();
+    private sekuel Sequel = new sekuel();
+    private validasi Valid = new validasi();
+    private Connection koneksi = koneksiDB.condb();
     private PreparedStatement ps;
-    private ResultSet rs;   
-    private int i=0;
-    private String link="",json="",iddokter="",idpasien="",idepisode="";
-    private ApiSatuSehat api=new ApiSatuSehat();
-    private HttpHeaders headers ;
+    private ResultSet rs;
+    private int i = 0;
+    private String link = "", json = "", iddokter = "", idpasien = "", idepisode = "";
+    private ApiSatuSehat api = new ApiSatuSehat();
+    private HttpHeaders headers;
     private HttpEntity requestEntity;
     private ObjectMapper mapper = new ObjectMapper();
     private JsonNode root;
     private JsonNode response;
-    private SatuSehatCekNIK cekViaSatuSehat=new SatuSehatCekNIK();  
-    private StringBuilder htmlContent;   
+    private SatuSehatCekNIK cekViaSatuSehat = new SatuSehatCekNIK();
+    private StringBuilder htmlContent;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private volatile boolean ceksukses = false; 
-    
-    /** Creates new form DlgKamar
+    private volatile boolean ceksukses = false;
+
+    /**
+     * Creates new form DlgKamar
+     *
      * @param parent
-     * @param modal */
+     * @param modal
+     */
     public SatuSehatKirimEncounter(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
 
-        this.setLocation(10,2);
-        setSize(628,674);
+        this.setLocation(10, 2);
+        setSize(628, 674);
 
-        tabMode=new DefaultTableModel(null,new String[]{
-                "P","Tanggal Registrasi","No.Rawat","No.RM","Nama Pasien","No.KTP Pasien","Kode Dokter","Nama Dokter",
-                "No.KTP Dokter","Kode Poli","Nama Poli/Unit","ID Lokasi Unit","Stts Rawat","Stts Lanjut",
-                "Tanggal Pulang","ID Encounter"
-            }){
-              @Override public boolean isCellEditable(int rowIndex, int colIndex){
+        tabMode = new DefaultTableModel(null, new String[]{
+            "P", "Tanggal Registrasi", "No.Rawat", "No.RM", "Nama Pasien", "No.KTP Pasien", "Kode Dokter", "Nama Dokter",
+            "No.KTP Dokter", "Kode Poli", "Nama Poli/Unit", "ID Lokasi Unit", "Stts Rawat", "Stts Lanjut",
+            "Tanggal Pulang", "ID Encounter"
+        }) {
+            @Override
+            public boolean isCellEditable(int rowIndex, int colIndex) {
                 boolean a = false;
-                if (colIndex==0) {
-                    a=true;
+                if (colIndex == 0) {
+                    a = true;
                 }
                 return a;
-             }
-             Class[] types = new Class[] {
-                 java.lang.Boolean.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, 
-                 java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, 
-                 java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, 
-                 java.lang.String.class
-             };
-             @Override
-             public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-             }
+            }
+            Class[] types = new Class[]{
+                java.lang.Boolean.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class,
+                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class,
+                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class,
+                java.lang.String.class
+            };
+
+            @Override
+            public Class getColumnClass(int columnIndex) {
+                return types[columnIndex];
+            }
         };
         tbObat.setModel(tabMode);
 
         //tbKamar.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbKamar.getBackground()));
-        tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
+        tbObat.setPreferredScrollableViewportSize(new Dimension(500, 500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
         for (i = 0; i < 16; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
-            if(i==0){
+            if (i == 0) {
                 column.setPreferredWidth(20);
-            }else if(i==1){
+            } else if (i == 1) {
                 column.setPreferredWidth(150);
-            }else if(i==2){
+            } else if (i == 2) {
                 column.setPreferredWidth(105);
-            }else if(i==3){
+            } else if (i == 3) {
                 column.setPreferredWidth(70);
-            }else if(i==4){
+            } else if (i == 4) {
                 column.setPreferredWidth(150);
-            }else if(i==5){
+            } else if (i == 5) {
                 column.setPreferredWidth(110);
-            }else if(i==6){
+            } else if (i == 6) {
                 column.setPreferredWidth(80);
-            }else if(i==7){
+            } else if (i == 7) {
                 column.setPreferredWidth(150);
-            }else if(i==8){
+            } else if (i == 8) {
                 column.setPreferredWidth(110);
-            }else if(i==9){
+            } else if (i == 9) {
                 column.setPreferredWidth(80);
-            }else if(i==10){
+            } else if (i == 10) {
                 column.setPreferredWidth(140);
-            }else if(i==11){
+            } else if (i == 11) {
                 column.setPreferredWidth(210);
-            }else if(i==12){
+            } else if (i == 12) {
                 column.setPreferredWidth(63);
-            }else if(i==13){
+            } else if (i == 13) {
                 column.setPreferredWidth(63);
-            }else if(i==14){
+            } else if (i == 14) {
                 column.setPreferredWidth(150);
-            }else if(i==15){
+            } else if (i == 15) {
                 column.setPreferredWidth(215);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
-        
-        TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        
+
+        TCari.setDocument(new batasInput((byte) 100).getKata(TCari));
+
         try {
-            link=koneksiDB.URLFHIRSATUSEHAT();
+            link = koneksiDB.URLFHIRSATUSEHAT();
         } catch (Exception e) {
-            System.out.println("Notif : "+e);
-        }  
-        
+            System.out.println("Notif : " + e);
+        }
+
         HTMLEditorKit kit = new HTMLEditorKit();
         LoadHTML.setEditable(true);
         LoadHTML.setEditorKit(kit);
         StyleSheet styleSheet = kit.getStyleSheet();
         styleSheet.addRule(
-                ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
-                ".isi2 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#323232;}"+
-                ".isi3 td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
-                ".isi4 td{font: 11px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
-                ".isi5 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#AA0000;}"+
-                ".isi6 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#FF0000;}"+
-                ".isi7 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#C8C800;}"+
-                ".isi8 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#00AA00;}"+
-                ".isi9 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#969696;}"
+                ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"
+                + ".isi2 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#323232;}"
+                + ".isi3 td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"
+                + ".isi4 td{font: 11px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"
+                + ".isi5 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#AA0000;}"
+                + ".isi6 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#FF0000;}"
+                + ".isi7 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#C8C800;}"
+                + ".isi8 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#00AA00;}"
+                + ".isi9 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#969696;}"
         );
         Document doc = kit.createDefaultDocument();
         LoadHTML.setDocument(doc);
     }
-    
-    
 
-    /** This method is called from within the constructor to
-     * initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is
-     * always regenerated by the Form Editor.
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
      */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -436,124 +445,126 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnKeluarActionPerformed
 
     private void BtnKeluarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnKeluarKeyPressed
-        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+        if (evt.getKeyCode() == KeyEvent.VK_SPACE) {
             dispose();
-        }else{Valid.pindah(evt,BtnPrint,BtnKeluar);}
+        } else {
+            Valid.pindah(evt, BtnPrint, BtnKeluar);
+        }
     }//GEN-LAST:event_BtnKeluarKeyPressed
 
     private void BtnPrintActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPrintActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try{
+        try {
             htmlContent = new StringBuilder();
-            htmlContent.append(                             
-                "<tr class='isi'>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Tanggal Registrasi</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.Rawat</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.RM</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Pasien</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.KTP Pasien</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kode Dokter</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Dokter</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.KTP Dokter</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kode Poli</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Poli/Unit</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Lokasi Unit</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Stts Rawat</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Stts Lanjut</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Tanggal Pulang</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Encounter</b></td>"+
-                "</tr>"
+            htmlContent.append(
+                    "<tr class='isi'>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Tanggal Registrasi</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.Rawat</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.RM</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Pasien</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.KTP Pasien</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kode Dokter</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Dokter</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.KTP Dokter</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kode Poli</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Poli/Unit</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Lokasi Unit</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Stts Rawat</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Stts Lanjut</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Tanggal Pulang</b></td>"
+                    + "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Encounter</b></td>"
+                    + "</tr>"
             );
             for (i = 0; i < tabMode.getRowCount(); i++) {
                 htmlContent.append(
-                    "<tr class='isi'>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,1).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,2).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,3).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,4).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,5).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,6).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,7).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,8).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,9).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,10).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,11).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,12).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,13).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,14).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,15).toString()+"</td>"+
-                    "</tr>");
+                        "<tr class='isi'>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 1).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 2).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 3).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 4).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 5).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 6).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 7).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 8).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 9).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 10).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 11).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 12).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 13).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 14).toString() + "</td>"
+                        + "<td valign='top'>" + tbObat.getValueAt(i, 15).toString() + "</td>"
+                        + "</tr>");
             }
             LoadHTML.setText(
-                "<html>"+
-                  "<table width='100%' border='0' align='center' cellpadding='1px' cellspacing='0' class='tbl_form'>"+
-                   htmlContent.toString()+
-                  "</table>"+
-                "</html>"
+                    "<html>"
+                    + "<table width='100%' border='0' align='center' cellpadding='1px' cellspacing='0' class='tbl_form'>"
+                    + htmlContent.toString()
+                    + "</table>"
+                    + "</html>"
             );
-            htmlContent=null;
+            htmlContent = null;
 
-            File g = new File("file2.css");            
+            File g = new File("file2.css");
             BufferedWriter bg = new BufferedWriter(new FileWriter(g));
             bg.write(
-                ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
-                ".isi2 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#323232;}"+
-                ".isi3 td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
-                ".isi4 td{font: 11px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
-                ".isi5 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#AA0000;}"+
-                ".isi6 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#FF0000;}"+
-                ".isi7 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#C8C800;}"+
-                ".isi8 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#00AA00;}"+
-                ".isi9 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#969696;}"
+                    ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"
+                    + ".isi2 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#323232;}"
+                    + ".isi3 td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"
+                    + ".isi4 td{font: 11px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"
+                    + ".isi5 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#AA0000;}"
+                    + ".isi6 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#FF0000;}"
+                    + ".isi7 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#C8C800;}"
+                    + ".isi8 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#00AA00;}"
+                    + ".isi9 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#969696;}"
             );
             bg.close();
 
-            File f = new File("DataSatuSehatEncounter.html");            
-            BufferedWriter bw = new BufferedWriter(new FileWriter(f));            
-            bw.write(LoadHTML.getText().replaceAll("<head>","<head>"+
-                        "<link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />"+
-                        "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"+
-                            "<tr class='isi2'>"+
-                                "<td valign='top' align='center'>"+
-                                    "<font size='4' face='Tahoma'>"+akses.getnamars()+"</font><br>"+
-                                    akses.getalamatrs()+", "+akses.getkabupatenrs()+", "+akses.getpropinsirs()+"<br>"+
-                                    akses.getkontakrs()+", E-mail : "+akses.getemailrs()+"<br><br>"+
-                                    "<font size='2' face='Tahoma'>DATA PENGIRIMAN SATU SEHAT ENCOUNTER<br><br></font>"+        
-                                "</td>"+
-                           "</tr>"+
-                        "</table>")
+            File f = new File("DataSatuSehatEncounter.html");
+            BufferedWriter bw = new BufferedWriter(new FileWriter(f));
+            bw.write(LoadHTML.getText().replaceAll("<head>", "<head>"
+                    + "<link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />"
+                    + "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"
+                    + "<tr class='isi2'>"
+                    + "<td valign='top' align='center'>"
+                    + "<font size='4' face='Tahoma'>" + akses.getnamars() + "</font><br>"
+                    + akses.getalamatrs() + ", " + akses.getkabupatenrs() + ", " + akses.getpropinsirs() + "<br>"
+                    + akses.getkontakrs() + ", E-mail : " + akses.getemailrs() + "<br><br>"
+                    + "<font size='2' face='Tahoma'>DATA PENGIRIMAN SATU SEHAT ENCOUNTER<br><br></font>"
+                    + "</td>"
+                    + "</tr>"
+                    + "</table>")
             );
-            bw.close();                         
+            bw.close();
             Desktop.getDesktop().browse(f.toURI());
-        }catch(Exception e){
-            System.out.println("Notifikasi : "+e);
+        } catch (Exception e) {
+            System.out.println("Notifikasi : " + e);
         }
-        this.setCursor(Cursor.getDefaultCursor());       
+        this.setCursor(Cursor.getDefaultCursor());
     }//GEN-LAST:event_BtnPrintActionPerformed
 
     private void TCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TCariKeyPressed
-        if(evt.getKeyCode()==KeyEvent.VK_ENTER){
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
             BtnCariActionPerformed(null);
-        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
+        } else if (evt.getKeyCode() == KeyEvent.VK_PAGE_DOWN) {
             BtnCariActionPerformed(null);
-        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
+        } else if (evt.getKeyCode() == KeyEvent.VK_PAGE_UP) {
             BtnKeluar.requestFocus();
-        }else if(evt.getKeyCode()==KeyEvent.VK_UP){
+        } else if (evt.getKeyCode() == KeyEvent.VK_UP) {
             tbObat.requestFocus();
         }
     }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        runBackground(() ->tampil());
+        runBackground(() -> tampil());
         this.setCursor(Cursor.getDefaultCursor());
     }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
-        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+        if (evt.getKeyCode() == KeyEvent.VK_SPACE) {
             BtnCariActionPerformed(null);
-        }else{
-            Valid.pindah(evt,TCari,BtnPrint);
+        } else {
+            Valid.pindah(evt, TCari, BtnPrint);
         }
     }//GEN-LAST:event_BtnCariKeyPressed
 
@@ -566,6 +577,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                     if(tbObat.getValueAt(i,10).toString().toLowerCase().contains("anc")){
                         idepisode="";
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -610,22 +622,38 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     "}";
                             System.out.println("URL : "+link+"/EpisodeOfCare");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/EpisodeOfCare", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "EpisodeOfCare", link+"/EpisodeOfCare",    // [LOG+]
+                                    reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 idepisode=response.asText();
                                 Sequel.menyimpan("satu_sehat_episodeofcare","?,?","No.Rawat",2,new String[]{
                                     tbObat.getValueAt(i,2).toString(),response.asText()
                                 });
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "EpisodeOfCare", link+"/EpisodeOfCare",    // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "EpisodeOfCare", link+"/EpisodeOfCare",    // [LOG+]
+                                    reqLog, resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "EpisodeOfCare", link+"/EpisodeOfCare",    // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                         
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -701,11 +729,15 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     "}";
                             System.out.println("URL : "+link+"/Encounter");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
                                     tbObat.getValueAt(i,2).toString(),response.asText()
@@ -714,11 +746,23 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     tbObat.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     }else if(tbObat.getValueAt(i,9).toString().equals("IGDK")){
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -785,11 +829,15 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     "}";
                             System.out.println("URL : "+link+"/Encounter");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
                                     tbObat.getValueAt(i,2).toString(),response.asText()
@@ -798,11 +846,23 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     tbObat.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     }else{
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -869,11 +929,15 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     "}";
                             System.out.println("URL : "+link+"/Encounter");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
                                     tbObat.getValueAt(i,2).toString(),response.asText()
@@ -882,190 +946,206 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                     tbObat.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);   // [LOG+]
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "Encounter", link+"/Encounter",    // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
+                    try {   // [LOG+]
+                        simpanLogSatuSehat(tbObat.getValueAt(i,2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                    } catch (Exception ex) {   // [LOG+]
+                        simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                    }   // [LOG+]
                 }
             }
         }
     }//GEN-LAST:event_BtnKirimActionPerformed
 
     private void ppPilihSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppPilihSemuaActionPerformed
-        for(i=0;i<tbObat.getRowCount();i++){
-            tbObat.setValueAt(true,i,0);
+        for (i = 0; i < tbObat.getRowCount(); i++) {
+            tbObat.setValueAt(true, i, 0);
         }
     }//GEN-LAST:event_ppPilihSemuaActionPerformed
 
     private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppBersihkanActionPerformed
-        for(i=0;i<tbObat.getRowCount();i++){
-            tbObat.setValueAt(false,i,0);
+        for (i = 0; i < tbObat.getRowCount(); i++) {
+            tbObat.setValueAt(false, i, 0);
         }
     }//GEN-LAST:event_ppBersihkanActionPerformed
 
     private void BtnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnUpdateActionPerformed
-        for(i=0;i<tbObat.getRowCount();i++){
-            if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,5).toString().equals(""))&&(!tbObat.getValueAt(i,8).toString().equals(""))&&(!tbObat.getValueAt(i,15).toString().equals(""))){
+        for (i = 0; i < tbObat.getRowCount(); i++) {
+            if (tbObat.getValueAt(i, 0).toString().equals("true") && (!tbObat.getValueAt(i, 5).toString().equals("")) && (!tbObat.getValueAt(i, 8).toString().equals("")) && (!tbObat.getValueAt(i, 15).toString().equals(""))) {
                 try {
-                    iddokter=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,8).toString());
-                    idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,5).toString());
-                    if(tbObat.getValueAt(i,9).toString().equals("IGDK")){
-                        try{
+                    iddokter = cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i, 8).toString());
+                    idpasien = cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i, 5).toString());
+                    if (tbObat.getValueAt(i, 9).toString().equals("IGDK")) {
+                        try {
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
-                            headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
-                            json = "{" +
-                                        "\"resourceType\": \"Encounter\"," +
-                                        "\"id\": \""+tbObat.getValueAt(i,15).toString()+"\"," +
-                                        "\"identifier\": [" +
-                                            "{" +
-                                                "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
-                                                "\"value\": \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                            "}" +
-                                        "]," +
-                                        "\"status\": \"arrived\"," +
-                                        "\"class\": {" +
-                                            "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
-                                            "\"code\": \"EMER\"," +
-                                            "\"display\": \"emergency\"" +
-                                        "}," +
-                                        "\"subject\": {" +
-                                            "\"reference\": \"Patient/"+idpasien+"\"," +
-                                            "\"display\": \""+tbObat.getValueAt(i,4).toString()+"\"" +
-                                        "}," +
-                                        "\"participant\": [" +
-                                            "{" +
-                                                "\"type\": [" +
-                                                    "{" +
-                                                        "\"coding\": [" +
-                                                            "{" +
-                                                                "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\"," +
-                                                                "\"code\": \"ATND\"," +
-                                                                "\"display\": \"attender\"" +
-                                                            "}" +
-                                                        "]" +
-                                                    "}" +
-                                                "]," +
-                                                "\"individual\": {" +
-                                                    "\"reference\": \"Practitioner/"+iddokter+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,7).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"period\": {" +
-                                            "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"" +
-                                        "}," +
-                                        "\"location\": [" +
-                                            "{" +
-                                                "\"location\": {" +
-                                                    "\"reference\": \"Location/"+tbObat.getValueAt(i,11).toString()+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,10).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"statusHistory\": [" +
-                                            "{" +
-                                                "\"status\": \"arrived\"," +
-                                                "\"period\": {" +
-                                                    "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"," +
-                                                    "\"end\": \""+tbObat.getValueAt(i,14).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"serviceProvider\": {" +
-                                            "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
-                                        "}" +
-                                    "}";
-                            System.out.println("URL : "+link+"/Encounter/"+tbObat.getValueAt(i,15).toString());
-                            System.out.println("Request JSON : "+json);
-                            requestEntity = new HttpEntity(json,headers);
-                            json=api.getRest().exchange(link+"/Encounter/"+tbObat.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
-                            System.out.println("Result JSON : "+json);
-                            tbObat.setValueAt(false,i,0);
-                        }catch(Exception e){
-                            System.out.println("Notifikasi Bridging : "+e);
+                            headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+                            json = "{"
+                                    + "\"resourceType\": \"Encounter\","
+                                    + "\"id\": \"" + tbObat.getValueAt(i, 15).toString() + "\","
+                                    + "\"identifier\": ["
+                                    + "{"
+                                    + "\"system\": \"http://sys-ids.kemkes.go.id/encounter/" + koneksiDB.IDSATUSEHAT() + "\","
+                                    + "\"value\": \"" + tbObat.getValueAt(i, 2).toString() + "\""
+                                    + "}"
+                                    + "],"
+                                    + "\"status\": \"arrived\","
+                                    + "\"class\": {"
+                                    + "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\","
+                                    + "\"code\": \"EMER\","
+                                    + "\"display\": \"emergency\""
+                                    + "},"
+                                    + "\"subject\": {"
+                                    + "\"reference\": \"Patient/" + idpasien + "\","
+                                    + "\"display\": \"" + tbObat.getValueAt(i, 4).toString() + "\""
+                                    + "},"
+                                    + "\"participant\": ["
+                                    + "{"
+                                    + "\"type\": ["
+                                    + "{"
+                                    + "\"coding\": ["
+                                    + "{"
+                                    + "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\","
+                                    + "\"code\": \"ATND\","
+                                    + "\"display\": \"attender\""
+                                    + "}"
+                                    + "]"
+                                    + "}"
+                                    + "],"
+                                    + "\"individual\": {"
+                                    + "\"reference\": \"Practitioner/" + iddokter + "\","
+                                    + "\"display\": \"" + tbObat.getValueAt(i, 7).toString() + "\""
+                                    + "}"
+                                    + "}"
+                                    + "],"
+                                    + "\"period\": {"
+                                    + "\"start\": \"" + tbObat.getValueAt(i, 1).toString() + "\""
+                                    + "},"
+                                    + "\"location\": ["
+                                    + "{"
+                                    + "\"location\": {"
+                                    + "\"reference\": \"Location/" + tbObat.getValueAt(i, 11).toString() + "\","
+                                    + "\"display\": \"" + tbObat.getValueAt(i, 10).toString() + "\""
+                                    + "}"
+                                    + "}"
+                                    + "],"
+                                    + "\"statusHistory\": ["
+                                    + "{"
+                                    + "\"status\": \"arrived\","
+                                    + "\"period\": {"
+                                    + "\"start\": \"" + tbObat.getValueAt(i, 1).toString() + "\","
+                                    + "\"end\": \"" + tbObat.getValueAt(i, 14).toString() + "\""
+                                    + "}"
+                                    + "}"
+                                    + "],"
+                                    + "\"serviceProvider\": {"
+                                    + "\"reference\": \"Organization/" + koneksiDB.IDSATUSEHAT() + "\""
+                                    + "}"
+                                    + "}";
+                            System.out.println("URL : " + link + "/Encounter/" + tbObat.getValueAt(i, 15).toString());
+                            System.out.println("Request JSON : " + json);
+                            requestEntity = new HttpEntity(json, headers);
+                            json = api.getRest().exchange(link + "/Encounter/" + tbObat.getValueAt(i, 15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            System.out.println("Result JSON : " + json);
+                            tbObat.setValueAt(false, i, 0);
+                        } catch (Exception e) {
+                            System.out.println("Notifikasi Bridging : " + e);
                         }
-                    }else{
-                        try{
+                    } else {
+                        try {
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
-                            headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
-                            json = "{" +
-                                        "\"resourceType\": \"Encounter\"," +
-                                        "\"id\": \""+tbObat.getValueAt(i,15).toString()+"\"," +
-                                        "\"identifier\": [" +
-                                            "{" +
-                                                "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
-                                                "\"value\": \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                            "}" +
-                                        "]," +
-                                        "\"status\": \"arrived\"," +
-                                        "\"class\": {" +
-                                            "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
-                                            "\"code\": \""+(tbObat.getValueAt(i,13).toString().equals("Ralan")?"AMB":"IMP")+"\"," +
-                                            "\"display\": \""+(tbObat.getValueAt(i,13).toString().equals("Ralan")?"ambulatory":"inpatient encounter")+"\"" +
-                                        "}," +
-                                        "\"subject\": {" +
-                                            "\"reference\": \"Patient/"+idpasien+"\"," +
-                                            "\"display\": \""+tbObat.getValueAt(i,4).toString()+"\"" +
-                                        "}," +
-                                        "\"participant\": [" +
-                                            "{" +
-                                                "\"type\": [" +
-                                                    "{" +
-                                                        "\"coding\": [" +
-                                                            "{" +
-                                                                "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\"," +
-                                                                "\"code\": \"ATND\"," +
-                                                                "\"display\": \"attender\"" +
-                                                            "}" +
-                                                        "]" +
-                                                    "}" +
-                                                "]," +
-                                                "\"individual\": {" +
-                                                    "\"reference\": \"Practitioner/"+iddokter+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,7).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"period\": {" +
-                                            "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"" +
-                                        "}," +
-                                        "\"location\": [" +
-                                            "{" +
-                                                "\"location\": {" +
-                                                    "\"reference\": \"Location/"+tbObat.getValueAt(i,11).toString()+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,10).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"statusHistory\": [" +
-                                            "{" +
-                                                "\"status\": \"arrived\"," +
-                                                "\"period\": {" +
-                                                    "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"," +
-                                                    "\"end\": \""+tbObat.getValueAt(i,14).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"serviceProvider\": {" +
-                                            "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
-                                        "}" +
-                                    "}";
-                            System.out.println("URL : "+link+"/Encounter/"+tbObat.getValueAt(i,15).toString());
-                            System.out.println("Request JSON : "+json);
-                            requestEntity = new HttpEntity(json,headers);
-                            json=api.getRest().exchange(link+"/Encounter/"+tbObat.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
-                            System.out.println("Result JSON : "+json);
-                            tbObat.setValueAt(false,i,0);
-                        }catch(Exception e){
-                            System.out.println("Notifikasi Bridging : "+e);
+                            headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+                            json = "{"
+                                    + "\"resourceType\": \"Encounter\","
+                                    + "\"id\": \"" + tbObat.getValueAt(i, 15).toString() + "\","
+                                    + "\"identifier\": ["
+                                    + "{"
+                                    + "\"system\": \"http://sys-ids.kemkes.go.id/encounter/" + koneksiDB.IDSATUSEHAT() + "\","
+                                    + "\"value\": \"" + tbObat.getValueAt(i, 2).toString() + "\""
+                                    + "}"
+                                    + "],"
+                                    + "\"status\": \"arrived\","
+                                    + "\"class\": {"
+                                    + "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\","
+                                    + "\"code\": \"" + (tbObat.getValueAt(i, 13).toString().equals("Ralan") ? "AMB" : "IMP") + "\","
+                                    + "\"display\": \"" + (tbObat.getValueAt(i, 13).toString().equals("Ralan") ? "ambulatory" : "inpatient encounter") + "\""
+                                    + "},"
+                                    + "\"subject\": {"
+                                    + "\"reference\": \"Patient/" + idpasien + "\","
+                                    + "\"display\": \"" + tbObat.getValueAt(i, 4).toString() + "\""
+                                    + "},"
+                                    + "\"participant\": ["
+                                    + "{"
+                                    + "\"type\": ["
+                                    + "{"
+                                    + "\"coding\": ["
+                                    + "{"
+                                    + "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\","
+                                    + "\"code\": \"ATND\","
+                                    + "\"display\": \"attender\""
+                                    + "}"
+                                    + "]"
+                                    + "}"
+                                    + "],"
+                                    + "\"individual\": {"
+                                    + "\"reference\": \"Practitioner/" + iddokter + "\","
+                                    + "\"display\": \"" + tbObat.getValueAt(i, 7).toString() + "\""
+                                    + "}"
+                                    + "}"
+                                    + "],"
+                                    + "\"period\": {"
+                                    + "\"start\": \"" + tbObat.getValueAt(i, 1).toString() + "\""
+                                    + "},"
+                                    + "\"location\": ["
+                                    + "{"
+                                    + "\"location\": {"
+                                    + "\"reference\": \"Location/" + tbObat.getValueAt(i, 11).toString() + "\","
+                                    + "\"display\": \"" + tbObat.getValueAt(i, 10).toString() + "\""
+                                    + "}"
+                                    + "}"
+                                    + "],"
+                                    + "\"statusHistory\": ["
+                                    + "{"
+                                    + "\"status\": \"arrived\","
+                                    + "\"period\": {"
+                                    + "\"start\": \"" + tbObat.getValueAt(i, 1).toString() + "\","
+                                    + "\"end\": \"" + tbObat.getValueAt(i, 14).toString() + "\""
+                                    + "}"
+                                    + "}"
+                                    + "],"
+                                    + "\"serviceProvider\": {"
+                                    + "\"reference\": \"Organization/" + koneksiDB.IDSATUSEHAT() + "\""
+                                    + "}"
+                                    + "}";
+                            System.out.println("URL : " + link + "/Encounter/" + tbObat.getValueAt(i, 15).toString());
+                            System.out.println("Request JSON : " + json);
+                            requestEntity = new HttpEntity(json, headers);
+                            json = api.getRest().exchange(link + "/Encounter/" + tbObat.getValueAt(i, 15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            System.out.println("Result JSON : " + json);
+                            tbObat.setValueAt(false, i, 0);
+                        } catch (Exception e) {
+                            System.out.println("Notifikasi Bridging : " + e);
                         }
                     }
                 } catch (Exception e) {
-                    System.out.println("Notifikasi : "+e);
+                    System.out.println("Notifikasi : " + e);
                 }
             }
         }
@@ -1073,46 +1153,48 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        runBackground(() ->tampil());
+        runBackground(() -> tampil());
     }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
-        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+        if (evt.getKeyCode() == KeyEvent.VK_SPACE) {
             TCari.setText("");
-            runBackground(() ->tampil());
-        }else{
+            runBackground(() -> tampil());
+        } else {
             Valid.pindah(evt, BtnPrint, BtnKeluar);
         }
     }//GEN-LAST:event_BtnAllKeyPressed
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+        if (koneksiDB.CARICEPAT().equals("aktif")) {
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
                 @Override
                 public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        runBackground(() ->tampil());
+                    if (TCari.getText().length() > 2) {
+                        runBackground(() -> tampil());
                     }
                 }
+
                 @Override
                 public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        runBackground(() ->tampil());
+                    if (TCari.getText().length() > 2) {
+                        runBackground(() -> tampil());
                     }
                 }
+
                 @Override
                 public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        runBackground(() ->tampil());
+                    if (TCari.getText().length() > 2) {
+                        runBackground(() -> tampil());
                     }
                 }
             });
-        } 
+        }
     }//GEN-LAST:event_formWindowOpened
 
     /**
-    * @param args the command line arguments
-    */
+     * @param args the command line arguments
+     */
     public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(() -> {
             SatuSehatKirimEncounter dialog = new SatuSehatKirimEncounter(new javax.swing.JFrame(), true);
@@ -1154,69 +1236,140 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
     // End of variables declaration//GEN-END:variables
     private void tampil() {
         Valid.tabelKosong(tabMode);
-        try{
-            ps=koneksi.prepareStatement(
-                   "select reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.no_rawat,pasien.nm_pasien,pasien.no_ktp,reg_periksa.no_rkm_medis,reg_periksa.kd_poli,reg_periksa.stts,"+
-                   "pegawai.nama,pegawai.no_ktp as ktpdokter,poliklinik.nm_poli,satu_sehat_mapping_lokasi_ralan.id_lokasi_satusehat,reg_periksa.kd_dokter,"+
-                   "reg_periksa.status_lanjut,concat(reg_periksa.tgl_registrasi,'T',reg_periksa.jam_reg,'+07:00') as pulang,ifnull(satu_sehat_encounter.id_encounter,'') as id_encounter "+
-                   "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pegawai on pegawai.nik=reg_periksa.kd_dokter "+
-                   "inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli inner join satu_sehat_mapping_lokasi_ralan on satu_sehat_mapping_lokasi_ralan.kd_poli=poliklinik.kd_poli "+
-                   "left join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat "+
-                   "where reg_periksa.status_bayar='Sudah Bayar' and reg_periksa.tgl_registrasi between ? and ? "+
-                   (TCari.getText().equals("")?"":"and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "+
-                   "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or poliklinik.nm_poli like ? or "+
-                   "reg_periksa.stts like ? or reg_periksa.status_lanjut like ?)"));
+        try {
+            ps = koneksi.prepareStatement(
+                    "select reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.no_rawat,pasien.nm_pasien,pasien.no_ktp,reg_periksa.no_rkm_medis,reg_periksa.kd_poli,reg_periksa.stts,"
+                    + "pegawai.nama,pegawai.no_ktp as ktpdokter,poliklinik.nm_poli,satu_sehat_mapping_lokasi_ralan.id_lokasi_satusehat,reg_periksa.kd_dokter,"
+                    + "reg_periksa.status_lanjut,concat(reg_periksa.tgl_registrasi,'T',reg_periksa.jam_reg,'+07:00') as pulang,ifnull(satu_sehat_encounter.id_encounter,'') as id_encounter "
+                    + "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pegawai on pegawai.nik=reg_periksa.kd_dokter "
+                    + "inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli inner join satu_sehat_mapping_lokasi_ralan on satu_sehat_mapping_lokasi_ralan.kd_poli=poliklinik.kd_poli "
+                    + "left join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat "
+                    + "where reg_periksa.status_bayar='Sudah Bayar' and reg_periksa.tgl_registrasi between ? and ? "
+                    + (TCari.getText().equals("") ? "" : "and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "
+                    + "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or poliklinik.nm_poli like ? or "
+                    + "reg_periksa.stts like ? or reg_periksa.status_lanjut like ?)"));
             try {
-                ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+""));
-                ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+""));
-                if(!TCari.getText().equals("")){
-                    ps.setString(3,"%"+TCari.getText()+"%");
-                    ps.setString(4,"%"+TCari.getText()+"%");
-                    ps.setString(5,"%"+TCari.getText()+"%");
-                    ps.setString(6,"%"+TCari.getText()+"%");
-                    ps.setString(7,"%"+TCari.getText()+"%");
-                    ps.setString(8,"%"+TCari.getText()+"%");
-                    ps.setString(9,"%"+TCari.getText()+"%");
-                    ps.setString(10,"%"+TCari.getText()+"%");
+                ps.setString(1, Valid.SetTgl(DTPCari1.getSelectedItem() + ""));
+                ps.setString(2, Valid.SetTgl(DTPCari2.getSelectedItem() + ""));
+                if (!TCari.getText().equals("")) {
+                    ps.setString(3, "%" + TCari.getText() + "%");
+                    ps.setString(4, "%" + TCari.getText() + "%");
+                    ps.setString(5, "%" + TCari.getText() + "%");
+                    ps.setString(6, "%" + TCari.getText() + "%");
+                    ps.setString(7, "%" + TCari.getText() + "%");
+                    ps.setString(8, "%" + TCari.getText() + "%");
+                    ps.setString(9, "%" + TCari.getText() + "%");
+                    ps.setString(10, "%" + TCari.getText() + "%");
                 }
-                rs=ps.executeQuery();
-                while(rs.next()){
+                rs = ps.executeQuery();
+                while (rs.next()) {
                     tabMode.addRow(new Object[]{
-                        false,rs.getString("tgl_registrasi")+"T"+rs.getString("jam_reg")+"+07:00",rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
-                        rs.getString("no_ktp"),rs.getString("kd_dokter"),rs.getString("nama"),rs.getString("ktpdokter"),rs.getString("kd_poli"),rs.getString("nm_poli"),
-                        rs.getString("id_lokasi_satusehat"),rs.getString("stts"),rs.getString("status_lanjut"),rs.getString("pulang"),rs.getString("id_encounter")
+                        false, rs.getString("tgl_registrasi") + "T" + rs.getString("jam_reg") + "+07:00", rs.getString("no_rawat"), rs.getString("no_rkm_medis"), rs.getString("nm_pasien"),
+                        rs.getString("no_ktp"), rs.getString("kd_dokter"), rs.getString("nama"), rs.getString("ktpdokter"), rs.getString("kd_poli"), rs.getString("nm_poli"),
+                        rs.getString("id_lokasi_satusehat"), rs.getString("stts"), rs.getString("status_lanjut"), rs.getString("pulang"), rs.getString("id_encounter")
                     });
                 }
             } catch (Exception e) {
-                System.out.println("Notif : "+e);
-            } finally{
-                if(rs!=null){
+                System.out.println("Notif : " + e);
+            } finally {
+                if (rs != null) {
                     rs.close();
                 }
-                if(ps!=null){
+                if (ps != null) {
                     ps.close();
                 }
             }
-        }catch(Exception e){
-            System.out.println("Notifikasi : "+e);
+        } catch (Exception e) {
+            System.out.println("Notifikasi : " + e);
         }
-        LCount.setText(""+tabMode.getRowCount());
+        LCount.setText("" + tabMode.getRowCount());
     }
 
-    public void isCek(){
+    private void simpanLogSatuSehat(String noRawat, String resource, String url,
+            String req, String res, String status, String pesan) {
+        boolean tersimpan = false;
+        try {
+            // menyimpantf2 mengembalikan true/false dan tidak memunculkan popup
+            tersimpan = new sekuelHastaApi().menyimpantf2("log_satusehat", "NULL,now(),?,?,?,?,?,?,?", "No.Rawat", 7, new String[]{
+                noRawat, resource, url, req, res, status, pesan
+            });
+        } catch (Exception e) {
+            System.out.println("Gagal simpan log ke database : " + e);
+        }
+        if (!tersimpan) {
+            simpanLogFile(noRawat, resource, url, req, res, status, pesan);
+        }
+    }
+
+    private void simpanLogFile(String noRawat, String resource, String url,
+            String req, String res, String status, String pesan) {
+        try {
+            java.io.File dir = new java.io.File("log");
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            try (java.io.FileWriter fw = new java.io.FileWriter(new java.io.File(dir, "satusehat_log_gagal.txt"), true)) {
+                fw.write("[" + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date()) + "] "
+                        + "no_rawat=" + noRawat + " | resource=" + resource + " | url=" + url
+                        + " | status=" + status + " | pesan=" + pesan + System.lineSeparator()
+                        + "REQUEST: " + req + System.lineSeparator()
+                        + "RESULT: " + res + System.lineSeparator()
+                        + "----" + System.lineSeparator());
+            }
+        } catch (Exception e) {
+            System.out.println("Gagal simpan log ke file : " + e);
+        }
+    }
+
+
+    private String kirimLog(String noRawat, String resource, String endpoint, String body) throws Exception {
+        String url = link + endpoint;
+        String hasil = "", status = "OK", pesan = "";
+        System.out.println("URL : " + url);
+        System.out.println("Request JSON : " + body);
+        try {
+            requestEntity = new HttpEntity(body, headers);
+            hasil = api.getRest().exchange(url, HttpMethod.POST, requestEntity, String.class).getBody();
+            System.out.println("Result JSON : " + hasil);
+            if (hasil == null || mapper.readTree(hasil).path("id").asText().equals("")) {
+                status = "ERROR";
+                pesan = "Respons tanpa id";
+            }
+            return hasil;
+        } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            hasil = e.getResponseBodyAsString();   // isi error dari SatuSehat ikut tersimpan
+            status = "ERROR";
+            pesan = e.getStatusCode() + " " + e.getMessage();
+            throw e;
+        } catch (Exception e) {
+            status = "ERROR";
+            pesan = e.toString();
+            throw e;
+        } finally {
+            simpanLogSatuSehat(noRawat, resource, url, body, hasil, status, pesan);
+        }
+    }
+
+    public void isCek() {
         BtnKirim.setEnabled(akses.getsatu_sehat_kirim_encounter());
         BtnUpdate.setEnabled(akses.getsatu_sehat_kirim_encounter());
         BtnPrint.setEnabled(akses.getsatu_sehat_kirim_encounter());
     }
-    
-    public JTable getTable(){
+
+    public JTable getTable() {
         return tbObat;
     }
-    
+
     private void runBackground(Runnable task) {
-        if (ceksukses) return;
-        if (executor.isShutdown() || executor.isTerminated()) return;
-        if (!isDisplayable()) return;
+        if (ceksukses) {
+            return;
+        }
+        if (executor.isShutdown() || executor.isTerminated()) {
+            return;
+        }
+        if (!isDisplayable()) {
+            return;
+        }
 
         ceksukses = true;
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -1238,7 +1391,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
             ceksukses = false;
         }
     }
-    
+
     @Override
     public void dispose() {
         executor.shutdownNow();

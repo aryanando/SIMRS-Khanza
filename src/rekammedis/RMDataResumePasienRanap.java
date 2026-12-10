@@ -284,13 +284,13 @@ public final class RMDataResumePasienRanap extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        jPopupMenu1 = new javax.swing.JPopupMenu();
+        jPopupMenu1 = new widget.PopupMenu();
         MnLaporanResume = new javax.swing.JMenuItem();
         MnLaporanResumeBPJS = new javax.swing.JMenuItem();
         MnLaporanResumeESign = new javax.swing.JMenuItem();
         MnLaporanResumeSertisign = new javax.swing.JMenuItem();
         MnInputDiagnosa = new javax.swing.JMenuItem();
-        ppBerkasDigital = new javax.swing.JMenuItem();
+        ppBerkasDigital = new widget.MenuItem();
         WindowURLSertisign = new javax.swing.JDialog();
         internalFrame9 = new widget.InternalFrame();
         jLabel43 = new widget.Label();
@@ -2458,7 +2458,7 @@ public final class RMDataResumePasienRanap extends javax.swing.JDialog {
                 }
             });
             carikeluhan.setNoRawat(TNoRw.getText());
-            carikeluhan.tampil();
+//            carikeluhan.tampil();
             carikeluhan.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
             carikeluhan.setLocationRelativeTo(internalFrame1);
             carikeluhan.setVisible(true);
@@ -2681,7 +2681,7 @@ public final class RMDataResumePasienRanap extends javax.swing.JDialog {
                 }
             });
             caripemeriksaan.setNoRawat(TNoRw.getText());
-            caripemeriksaan.tampil();
+//            caripemeriksaan.tampil();
             caripemeriksaan.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
             caripemeriksaan.setLocationRelativeTo(internalFrame1);
             caripemeriksaan.setVisible(true);

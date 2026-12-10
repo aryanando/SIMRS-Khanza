@@ -8790,7 +8790,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         isTutup();
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         DlgAdmin admin = new DlgAdmin(this, false);
-        admin.tampil();
+//        admin.tampil();
         admin.emptTeks();
         admin.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
         admin.setLocationRelativeTo(PanelUtama);

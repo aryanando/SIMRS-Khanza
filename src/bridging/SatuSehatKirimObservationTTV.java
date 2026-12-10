@@ -16,6 +16,7 @@ import javax.swing.table.TableColumn;
 import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
+import fungsi.sekuelHastaApi;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.event.KeyEvent;
@@ -46,6 +47,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
     private final DefaultTableModel tabModeSuhu,tabModeRespirasi,tabModeNadi,tabModeSpO2,tabModeGCS,tabModeKesadaran,
                   tabModeTensi,tabModeTB,tabModeBB,tabModeLP;
     private sekuel Sequel=new sekuel();
+    private String reqLog = "", resLog = "";
     private validasi Valid=new validasi();
     private Connection koneksi=koneksiDB.condb();
     private PreparedStatement ps;
@@ -2062,6 +2064,44 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
         }
     }//GEN-LAST:event_BtnCariKeyPressed
 
+    private void simpanLogSatuSehat(String noRawat, String resource, String url,
+            String req, String res, String status, String pesan) {
+        boolean tersimpan = false;
+        try {
+            // menyimpantf2 mengembalikan true/false dan tidak memunculkan popup
+            tersimpan = new sekuelHastaApi().menyimpantf2("log_satusehat", "NULL,now(),?,?,?,?,?,?,?", "No.Rawat", 7, new String[]{
+                noRawat, resource, url, req, res, status, pesan
+            });
+        } catch (Exception e) {
+            System.out.println("Gagal simpan log ke database : " + e);
+        }
+        if (!tersimpan) {
+            simpanLogFile(noRawat, resource, url, req, res, status, pesan);
+        }
+    }
+
+    private void simpanLogFile(String noRawat, String resource, String url,
+            String req, String res, String status, String pesan) {
+        try {
+            java.io.File dir = new java.io.File("log");
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            try (java.io.FileWriter fw = new java.io.FileWriter(new java.io.File(dir, "satusehat_log_gagal.txt"), true)) {
+                fw.write("[" + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date()) + "] "
+                        + "no_rawat=" + noRawat + " | resource=" + resource + " | url=" + url
+                        + " | status=" + status + " | pesan=" + pesan + System.lineSeparator()
+                        + "REQUEST: " + req + System.lineSeparator()
+                        + "RESULT: " + res + System.lineSeparator()
+                        + "----" + System.lineSeparator());
+            }
+        } catch (Exception e) {
+            System.out.println("Gagal simpan log ke file : " + e);
+        }
+    }
+
+
+
     private void BtnKirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimActionPerformed
         if(TabRawat.getSelectedIndex()==0){
             for(i=0;i<tbSuhu.getRowCount();i++){
@@ -2070,6 +2110,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbSuhu.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbSuhu.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2119,11 +2160,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvsuhu","?,?,?,?,?","Observation Suhu",5,new String[]{
                                     tbSuhu.getValueAt(i,2).toString(),tbSuhu.getValueAt(i,13).toString(),tbSuhu.getValueAt(i,14).toString(),tbSuhu.getValueAt(i,7).toString(),response.asText()
@@ -2132,11 +2177,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbSuhu.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2147,6 +2208,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbRespirasi.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbRespirasi.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2196,11 +2258,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvrespirasi","?,?,?,?,?","Observation Respirasi",5,new String[]{
                                     tbRespirasi.getValueAt(i,2).toString(),tbRespirasi.getValueAt(i,13).toString(),tbRespirasi.getValueAt(i,14).toString(),tbRespirasi.getValueAt(i,7).toString(),response.asText()
@@ -2209,11 +2275,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbRespirasi.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2224,6 +2306,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbNadi.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbNadi.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2273,11 +2356,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvnadi","?,?,?,?,?","Observation Nadi",5,new String[]{
                                     tbNadi.getValueAt(i,2).toString(),tbNadi.getValueAt(i,13).toString(),tbNadi.getValueAt(i,14).toString(),tbNadi.getValueAt(i,7).toString(),response.asText()
@@ -2286,11 +2373,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbNadi.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2301,6 +2404,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbSpO2.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbSpO2.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2350,11 +2454,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvspo2","?,?,?,?,?","Observation SpO2",5,new String[]{
                                     tbSpO2.getValueAt(i,2).toString(),tbSpO2.getValueAt(i,13).toString(),tbSpO2.getValueAt(i,14).toString(),tbSpO2.getValueAt(i,7).toString(),response.asText()
@@ -2363,11 +2471,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbSpO2.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2378,6 +2502,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbGCS.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbGCS.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2426,11 +2551,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf("satu_sehat_observationttvgcs","?,?,?,?,?","Observation GCS",5,new String[]{
                                     tbGCS.getValueAt(i,2).toString(),tbGCS.getValueAt(i,13).toString(),tbGCS.getValueAt(i,14).toString(),tbGCS.getValueAt(i,7).toString(),response.asText()
@@ -2439,11 +2568,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbGCS.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2454,6 +2599,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbKesadaran.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbKesadaran.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2500,11 +2646,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvkesadaran","?,?,?,?,?","Observation Kesadaran",5,new String[]{
                                     tbKesadaran.getValueAt(i,2).toString(),tbKesadaran.getValueAt(i,13).toString(),tbKesadaran.getValueAt(i,14).toString(),tbKesadaran.getValueAt(i,7).toString(),response.asText()
@@ -2513,11 +2663,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbKesadaran.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2545,6 +2711,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                             diastole="0";
                         }
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2625,11 +2792,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvtensi","?,?,?,?,?","Observation Tensi",5,new String[]{
                                     tbTensi.getValueAt(i,2).toString(),tbTensi.getValueAt(i,13).toString(),tbTensi.getValueAt(i,14).toString(),tbTensi.getValueAt(i,7).toString(),response.asText()
@@ -2638,11 +2809,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbTensi.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2653,6 +2840,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbTB.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbTB.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2702,11 +2890,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvtb","?,?,?,?,?","Observation TB",5,new String[]{
                                     tbTB.getValueAt(i,2).toString(),tbTB.getValueAt(i,13).toString(),tbTB.getValueAt(i,14).toString(),tbTB.getValueAt(i,7).toString(),response.asText()
@@ -2715,11 +2907,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbTB.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2730,6 +2938,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbBB.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbBB.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2779,11 +2988,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvbb","?,?,?,?,?","Observation BB",5,new String[]{
                                     tbBB.getValueAt(i,2).toString(),tbBB.getValueAt(i,13).toString(),tbBB.getValueAt(i,14).toString(),tbBB.getValueAt(i,7).toString(),response.asText()
@@ -2792,11 +3005,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbBB.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -2807,6 +3036,7 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                         iddokter=cekViaSatuSehat.tampilIDParktisi(tbLP.getValueAt(i,12).toString());
                         idpasien=cekViaSatuSehat.tampilIDPasien(tbLP.getValueAt(i,5).toString());
                         try{
+                            reqLog = ""; resLog = "";   // [LOG+]
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
                             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -2856,11 +3086,15 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation");
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation", HttpMethod.POST, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             root = mapper.readTree(json);
                             response = root.path("id");
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                reqLog, resLog, response.asText().equals("") ? "ERROR" : "OK", response.asText().equals("") ? "Respons tanpa id" : "");   // [LOG+]
                             if(!response.asText().equals("")){
                                 if(Sequel.menyimpantf2("satu_sehat_observationttvlp","?,?,?,?,?","Observation LP",5,new String[]{
                                     tbLP.getValueAt(i,2).toString(),tbLP.getValueAt(i,13).toString(),tbLP.getValueAt(i,14).toString(),tbLP.getValueAt(i,7).toString(),response.asText()
@@ -2869,11 +3103,27 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                     tbLP.setValueAt(false,i,0);
                                 }
                             }
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", "HTTP " + e.getStatusCode() + " : " + e.getMessage());   // [LOG+]
+                        }catch(org.springframework.web.client.ResourceAccessException e){   // [LOG+]
+                            // timeout, koneksi ditolak, atau jaringan putus   // [LOG+]
+                            System.out.println("Notifikasi Bridging : " + e);   // [LOG+]
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation", reqLog,   // [LOG+]
+                                    resLog, "ERROR", "KONEKSI/TIMEOUT : " + e.getMessage());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation",   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
+                        try {   // [LOG+]
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        } catch (Exception ex) {   // [LOG+]
+                            simpanLogSatuSehat("", "PRA-KIRIM", "-", "", "", "ERROR", e.toString());   // [LOG+]
+                        }   // [LOG+]
                     }
                 }
             }
@@ -3032,12 +3282,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbSuhu.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbSuhu.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbSuhu.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbSuhu.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbSuhu.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSuhu.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbSuhu.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3101,12 +3361,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbRespirasi.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbRespirasi.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbRespirasi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbRespirasi.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbRespirasi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbRespirasi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbRespirasi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3170,12 +3440,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbNadi.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbNadi.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbNadi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbNadi.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbNadi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbNadi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbNadi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3239,12 +3519,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbSpO2.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbSpO2.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbSpO2.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbSpO2.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbSpO2.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbSpO2.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbSpO2.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3307,12 +3597,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbGCS.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbGCS.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbGCS.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbGCS.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbGCS.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbGCS.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbGCS.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3373,12 +3673,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbKesadaran.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbKesadaran.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbKesadaran.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbKesadaran.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbKesadaran.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbKesadaran.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbKesadaran.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3473,12 +3783,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbTensi.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbTensi.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbTensi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbTensi.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbTensi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTensi.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbTensi.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3542,12 +3862,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbTB.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbTB.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbTB.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbTB.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbTB.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbTB.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbTB.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3611,12 +3941,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbBB.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbBB.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbBB.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbBB.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbBB.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbBB.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbBB.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);
@@ -3680,12 +4020,22 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                                    "}";
                             System.out.println("URL : "+link+"/Observation/"+tbLP.getValueAt(i,15).toString());
                             System.out.println("Request JSON : "+json);
+                            reqLog = json;   // [LOG+]
                             requestEntity = new HttpEntity(json,headers);
                             json=api.getRest().exchange(link+"/Observation/"+tbLP.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                            resLog = json;   // [LOG+]
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbLP.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "OK", "");   // [LOG+]
                             System.out.println("Result JSON : "+json);
                             tbLP.setValueAt(false,i,0);
+                        }catch(org.springframework.web.client.HttpStatusCodeException e){   // [LOG+]
+                            System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbLP.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, e.getResponseBodyAsString(), "ERROR", e.toString());   // [LOG+]
                         }catch(Exception e){
                             System.out.println("Notifikasi Bridging : "+e);
+                            simpanLogSatuSehat(tbLP.getValueAt(i, 2).toString(), "Observation", link+"/Observation/"+tbLP.getValueAt(i,15).toString(),   // [LOG+]
+                                    reqLog, resLog, "ERROR", e.toString());   // [LOG+]
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : "+e);

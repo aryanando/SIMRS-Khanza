@@ -13102,7 +13102,7 @@ public final class DlgRawatJalan extends javax.swing.JDialog {
             BtnCatatanPengkajianPaskaOperasi, BtnSkriningFrailtySyndrome, BtnCatatanObservasiBayi, BtnChecklistKesiapanAnestesi, BtnHasilPemeriksaanSlitLamp, BtnHasilPemeriksaanOCT, BtnSkriningInstrumenACRS,
             BtnChecklistKriteriaMasukNICU, BtnChecklistKriteriaMasukPICU, BtnSkriningInstrumenMentalEmosional, BtnSkriningInstrumenAMT, BtnSkriningPneumoniaSeverityIndex, BtnAwalMedisJantung, BtnAwalMedisUrologi,
             BtnHasilPemeriksaanTreadmill, BtnHasilPemeriksaanECHOPediatrik, BtnSkriningCURB65, BtnSkriningGiziKehamilan, BtnResepIterasiBPJS, BtnPermintaanKonsultasiPerawat,BtnCatatanObservasiRuangOperasi,
-                          BtnHasilPemeriksaanUSGAbdomen,BtnIntervensiNyeriFarmakologi,BtnIntervensiNyeriNonFarmakologi,BtnIntervensiNyeriNonFarmakologi,BtnIntervensiNyeriNonFarmakologi,BtnChecklistKriteriaMasukIsolasi,BtnSkriningTOLAC,BtnAdmisiSkoringTOLAC,BtnMonitoringTolac,
+                          BtnHasilPemeriksaanUSGAbdomen,BtnIntervensiNyeriFarmakologi,BtnIntervensiNyeriNonFarmakologi,BtnChecklistKriteriaMasukIsolasi,BtnSkriningTOLAC,BtnAdmisiSkoringTOLAC,BtnMonitoringTolac,
                           BtnHasilPersalinanTOLAC,BtnLaporanReaksiTranfusi,BtnPenilaianGRACEScore;    
     // private javax.swing.JPopupMenu PopupSOAP,PopupPemeriksaan;
     // private javax.swing.JMenuItem MnSOAPDokter,MnSOAPPetugas,MnCopySOAP,MnPasteSOAP;
