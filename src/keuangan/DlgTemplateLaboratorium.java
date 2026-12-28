@@ -81,6 +81,7 @@ public final class DlgTemplateLaboratorium extends javax.swing.JDialog {
              }
         };
         tbKamar.setModel(tabMode);
+        tbKamar.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         //tbPenyakit.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbPenyakit.getBackground()));
         tbKamar.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbKamar.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -96,7 +97,7 @@ public final class DlgTemplateLaboratorium extends javax.swing.JDialog {
             }
         }
         tbKamar.setDefaultRenderer(Object.class, new WarnaTable());
-        KdPeriksa.setDocument(new batasInput((byte)100).getKata(KdPeriksa));  
+        KdPeriksa.setDocument(new batasInput((byte)15).getKata(KdPeriksa));
     }
 
 

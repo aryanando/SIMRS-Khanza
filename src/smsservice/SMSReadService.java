@@ -48,7 +48,7 @@ public class SMSReadService {
     public void startService() throws Exception{
         Properties prop = new Properties();
         try {
-            prop.loadFromXML(new FileInputStream("setting/modem.xml"));
+            try (FileInputStream fisx = new FileInputStream("setting/modem.xml")) { prop.loadFromXML(fisx); }
         } catch (IOException ex) {
             Logger.getLogger(SMSReadService.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -90,14 +90,15 @@ public class SMSReadService {
             if(tipePesan==MessageTypes.STATUSREPORT) return;
             try {
                 String sql = "INSERT INTO sms VALUES(0,?,?,?,?,?,?)";
-                PreparedStatement prepare =koneksi.prepareStatement(sql);
-                prepare.setString(1, pesanMasuk.getText());
-                prepare.setString(2,"+"+pesanMasuk.getMpRefNo());
-                prepare.setString(3,pesanMasuk.getPduUserData());
-                prepare.setString(4,pesanMasuk.getEncoding().name());
-                prepare.setString(5,pesanMasuk.getGatewayId());
-                prepare.setDate(6, new java.sql.Date(pesanMasuk.getDate().getTime()));
-                prepare.executeUpdate();
+                try (PreparedStatement prepare =koneksi.prepareStatement(sql)) {
+                    prepare.setString(1, pesanMasuk.getText());
+                    prepare.setString(2,"+"+pesanMasuk.getMpRefNo());
+                    prepare.setString(3,pesanMasuk.getPduUserData());
+                    prepare.setString(4,pesanMasuk.getEncoding().name());
+                    prepare.setString(5,pesanMasuk.getGatewayId());
+                    prepare.setDate(6, new java.sql.Date(pesanMasuk.getDate().getTime()));
+                    prepare.executeUpdate();
+                }
             } catch (SQLException ex) {
                 System.out.println("Pesan Gagal Disimpan");
                 System.out.println(ex.getMessage());

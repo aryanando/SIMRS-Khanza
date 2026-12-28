@@ -37,7 +37,6 @@ import org.jfree.chart.axis.NumberAxis;
 import org.jfree.chart.labels.StandardCategoryToolTipGenerator;
 import org.jfree.chart.plot.CategoryPlot;
 import org.jfree.chart.plot.CombinedDomainCategoryPlot;
-import org.jfree.chart.renderer.category.BarRenderer;
 import org.jfree.chart.renderer.category.LineAndShapeRenderer;
 import org.jfree.data.category.CategoryDataset;
 import org.jfree.data.category.DefaultCategoryDataset;
@@ -75,9 +74,10 @@ public class grafiksql3 extends JDialog {
           String series1 = kolom;
           String series2 = kolom;
 
-            try {
+            try (
                 Statement stat = koneksiDB.condb().createStatement();
-                ResultSet rs = stat.executeQuery(query);
+                ResultSet rs = stat.executeQuery(query)
+                ) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);
@@ -103,9 +103,10 @@ public class grafiksql3 extends JDialog {
              String series1 = kolom;
              String series2 = kolom;
 
-             try {
+             try (
                 Statement stat = koneksiDB.condb().createStatement();
-                ResultSet rs = stat.executeQuery(query);
+                ResultSet rs = stat.executeQuery(query)
+                ) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);

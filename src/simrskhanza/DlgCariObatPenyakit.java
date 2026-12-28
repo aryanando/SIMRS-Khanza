@@ -28,7 +28,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -44,12 +43,15 @@ import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+import java.awt.event.WindowAdapter;
+import javax.swing.WindowConstants;
 
 /**
  *
  * @author dosen
  */
 public final class DlgCariObatPenyakit extends javax.swing.JDialog {
+    private Timer timerJam;
     private final DefaultTableModel tabMode;
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
@@ -59,12 +61,13 @@ public final class DlgCariObatPenyakit extends javax.swing.JDialog {
     private String bangsal="",awal="0";
     private PreparedStatement ps;
     private ResultSet rs;
-    private double jumlah,x,i,kenaikan=0;
-    private int z=0,row;
+    private double jumlah,x,kenaikan=0;
+    private int z=0,row,halaman=0;
     private String aktifkanbatch="no",hppfarmasi="";
     private boolean sukses=true;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private DlgCariPenyakit penyakit;
     /** Creates new form DlgPenyakit
      * @param parent
      * @param modal */
@@ -88,6 +91,7 @@ public final class DlgCariObatPenyakit extends javax.swing.JDialog {
               }
         };
         tbKamar.setModel(tabMode);
+        tbKamar.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         //tbPenyakit.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbPenyakit.getBackground()));
         tbKamar.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbKamar.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -154,7 +158,6 @@ public final class DlgCariObatPenyakit extends javax.swing.JDialog {
         jam();
     }
     
-    private String[] hlm;
 
 
     /** This method is called from within the constructor to
@@ -525,47 +528,45 @@ private void PenyakitCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:ev
 }//GEN-LAST:event_PenyakitCariKeyPressed
 
 private void BtnSeek3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek3ActionPerformed
-        DlgCariPenyakit penyakit=new DlgCariPenyakit(null,false);
-        penyakit.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(penyakit.getTable().getSelectedRow()!= -1){                   
-                    PenyakitCari.setText(penyakit.getTable().getValueAt(penyakit.getTable().getSelectedRow(),1).toString());
-                }    
-                PenyakitCari.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        penyakit.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    penyakit.dispose();
+        if (penyakit == null || !penyakit.isDisplayable()) {
+            penyakit=new DlgCariPenyakit(null,false);
+            penyakit.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            penyakit.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(penyakit.getTable().getSelectedRow()!= -1){
+                        PenyakitCari.setText(penyakit.getTable().getValueAt(penyakit.getTable().getSelectedRow(),1).toString());
+                    }
+                    PenyakitCari.requestFocus();
+                    penyakit=null;
                 }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        penyakit.emptTeks();
-        penyakit.isCek();
-        penyakit.setSize(internalFrame1.getWidth(),internalFrame1.getHeight());
-        penyakit.setLocationRelativeTo(internalFrame1);
-        penyakit.setAlwaysOnTop(false);
-        penyakit.setVisible(true);
+            });
+
+            penyakit.getTable().addKeyListener(new KeyListener() {
+                @Override
+                public void keyTyped(KeyEvent e) {}
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        penyakit.dispose();
+                    }
+                }
+                @Override
+                public void keyReleased(KeyEvent e) {}
+            });
+            penyakit.setSize(internalFrame1.getWidth(),internalFrame1.getHeight());
+            penyakit.setLocationRelativeTo(internalFrame1);
+        }
+        if (!penyakit.isVisible()) {
+            penyakit.emptTeks();
+            penyakit.isCek();
+        }
+
+        if (penyakit.isVisible()) {
+            penyakit.toFront();
+        }else{
+            penyakit.setVisible(true);
+        }
 }//GEN-LAST:event_BtnSeek3ActionPerformed
 
 private void BtnSeek3KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnSeek3KeyPressed
@@ -770,6 +771,39 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         Valid.tabelKosong(tabMode);
         try{
             if(aktifkanbatch.equals("yes")){
+                jumlah=Sequel.cariInteger(
+                       "select count(obat_penyakit.kode_brng) from obat_penyakit inner join penyakit on obat_penyakit.kd_penyakit=penyakit.kd_penyakit "+
+                       "inner join kategori_penyakit on penyakit.kd_ktg=kategori_penyakit.kd_ktg "+
+                       "inner join databarang on obat_penyakit.kode_brng=databarang.kode_brng "+
+                       "inner join data_batch on data_batch.kode_brng=databarang.kode_brng "+
+                       "inner join jenis on databarang.kdjns=jenis.kdjns "+
+                       "inner join gudangbarang on gudangbarang.kode_brng=data_batch.kode_brng and gudangbarang.no_batch=data_batch.no_batch and gudangbarang.no_faktur=data_batch.no_faktur "+
+                       "where gudangbarang.stok>0 and gudangbarang.kd_bangsal=? and penyakit.nm_penyakit like ?",bangsal,"%"+PenyakitCari.getText()+"%");
+            }else{
+                jumlah=Sequel.cariInteger(
+                       "select count(obat_penyakit.kode_brng) from obat_penyakit inner join penyakit on obat_penyakit.kd_penyakit=penyakit.kd_penyakit "+
+                       "inner join kategori_penyakit on penyakit.kd_ktg=kategori_penyakit.kd_ktg "+
+                       "inner join databarang on obat_penyakit.kode_brng=databarang.kode_brng "+
+                       "inner join jenis on databarang.kdjns=jenis.kdjns "+
+                       "inner join gudangbarang on databarang.kode_brng=gudangbarang.kode_brng "+
+                       "where gudangbarang.no_batch='' and gudangbarang.no_faktur='' and gudangbarang.stok>0 and gudangbarang.kd_bangsal=? and penyakit.nm_penyakit like ?",bangsal,"%"+PenyakitCari.getText()+"%");
+            }
+
+            halaman=cmbHlm.getSelectedIndex();
+            cmbHlm.removeAllItems();
+            z=(int) Math.ceil(jumlah/500);
+            for(int j=1;j<=z;j++){
+                cmbHlm.addItem(j);
+            }
+            if((halaman<0)||(halaman>=z)){
+                halaman=0;
+            }
+            if(z>0){
+                cmbHlm.setSelectedIndex(halaman);
+            }
+            awal=Integer.toString(halaman*500);
+
+            if(aktifkanbatch.equals("yes")){
                 if(kenaikan>0){
                     ps=koneksi.prepareStatement(
                            "select obat_penyakit.kd_penyakit,penyakit.nm_penyakit,penyakit.ciri_ciri,penyakit.keterangan, "+
@@ -797,11 +831,6 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                 }
                     
                 try {
-                    awal="0";
-                    if(cmbHlm.getItemCount()>0){
-                        awal=hlm[Integer.parseInt(cmbHlm.getSelectedItem().toString())];
-                    }
-
                     if(kenaikan>0){
                         ps.setDouble(1,kenaikan);
                         ps.setString(2,bangsal);
@@ -825,21 +854,6 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 rs.getString("ciri_umum"),rs.getString("referensi"),rs.getString("dasar"),rs.getString("stok"),rs.getString("no_batch"),rs.getString("no_faktur")
                             });
                         }
-                    }
-                        
-
-                    cmbHlm.removeAllItems();
-                    rs.last();
-                    jumlah=rs.getRow();
-                    x=jumlah/499;
-                    i=Math.ceil(x);
-                    z=(int) i;
-
-                    hlm=new String[z+1];
-                    for(int j=1;j<=i;j++){
-                         int mulai=((j-1)*499+j)-1;
-                         hlm[j]=Integer.toString(mulai);
-                         cmbHlm.addItem(j);
                     }
                 } catch (Exception e) {
                     System.out.println("Notif : "+e);
@@ -877,11 +891,6 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                 }
                     
                 try {
-                    awal="0";
-                    if(cmbHlm.getItemCount()>0){
-                        awal=hlm[Integer.parseInt(cmbHlm.getSelectedItem().toString())];
-                    }
-
                     if(kenaikan>0){
                         ps.setDouble(1,kenaikan);
                         ps.setString(2,bangsal);
@@ -905,21 +914,6 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 rs.getString("ciri_umum"),rs.getString("referensi"),rs.getString("dasar"),rs.getString("stok"),"",""
                             });
                         }
-                    }
-                        
-
-                    cmbHlm.removeAllItems();
-                    rs.last();
-                    jumlah=rs.getRow();
-                    x=jumlah/499;
-                    i=Math.ceil(x);
-                    z=(int) i;
-
-                    hlm=new String[z+1];
-                    for(int j=1;j<=i;j++){
-                         int mulai=((j-1)*499+j)-1;
-                         hlm[j]=Integer.toString(mulai);
-                         cmbHlm.addItem(j);
                     }
                 } catch (Exception e) {
                     System.out.println("Notif : "+e);
@@ -1035,7 +1029,6 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     
     public void setNoRm(String norwt,String penyakit) {
         PenyakitCari.setText(penyakit);
-        runBackground(() ->tampil());
         TNoRw.setText(norwt);
         Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=? ",Kd2,TNoRw.getText());
         Sequel.cariIsi("select pasien.nm_pasien from pasien where pasien.no_rkm_medis=? ",TPasien,Kd2.getText());
@@ -1049,6 +1042,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             }
             bangsal=lokasidepoutama.getDepoDefault();
         }
+        runBackground(() ->tampil());
     }
     
     private void jam(){
@@ -1102,7 +1096,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             }
         };
         // Timer
-        new Timer(1000, taskPerformer).start();
+        timerJam = new javax.swing.Timer(1000, taskPerformer);
+        timerJam.start();
     }
     
     private void runBackground(Runnable task) {
@@ -1133,8 +1128,19 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     
     @Override
     public void dispose() {
+        if (timerJam != null) {
+            timerJam.stop();
+        }
         executor.shutdownNow();
         super.dispose();
     }
 
+    
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (timerJam != null && !timerJam.isRunning()) {
+            timerJam.start();
+        }
+    }
 }

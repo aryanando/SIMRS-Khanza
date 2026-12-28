@@ -11,19 +11,31 @@
 
 package laporan;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
+import java.awt.Desktop;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import javax.swing.text.Document;
+import javax.swing.text.html.HTMLEditorKit;
+import javax.swing.text.html.StyleSheet;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -44,17 +56,50 @@ public final class DlgRekapLabPerTahun extends javax.swing.JDialog {
     private Connection koneksi=koneksiDB.condb();
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
-    private PreparedStatement ps,ps2;
-    private ResultSet rs,rs2;
+    private PreparedStatement ps;
+    private ResultSet rs;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
-    private int i=0,jan=0,feb=0,mar=0,apr=0,mei=0,jun=0,jul=0,agu=0,sep=0,okt=0,nov=0,des=0;   
+    private int i=0,bulan=0;
+    private int[] data;
+    private Object[] baris;
+    private final Map<String,int[]> rekap=new LinkedHashMap<>();
+    private final Map<String,int[]> rekapdetail=new HashMap<>();
+    private final Map<String,String> nama=new HashMap<>();
+    private final Map<String,String> namadetail=new HashMap<>();
+    private final Map<String,ArrayList<String>> template=new HashMap<>();
+    private String tahun="";
+    private boolean berhasil=true;
+    private final ObjectMapper mapper = new ObjectMapper();
+    private JsonNode root,response;
+    private FileReader myObj;
+    private FileWriter fileWriter;
+    private StringBuilder iyembuilder;
+    private File file;
+
     /** Creates new form DlgLhtBiaya
      * @param parent
      * @param modal */
     public DlgRekapLabPerTahun(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        HTMLEditorKit kit = new HTMLEditorKit();
+        LoadHTML.setEditable(true);
+        LoadHTML.setEditorKit(kit);
+        StyleSheet styleSheet = kit.getStyleSheet();
+        styleSheet.addRule(
+                ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
+                ".isi2 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#323232;}"+
+                ".isi3 td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
+                ".isi4 td{font: 11px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
+                ".isi5 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#AA0000;}"+
+                ".isi6 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#FF0000;}"+
+                ".isi7 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#C8C800;}"+
+                ".isi8 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#00AA00;}"+
+                ".isi9 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#969696;}"
+        );
+        Document doc = kit.createDefaultDocument();
+        LoadHTML.setDocument(doc);
         this.setLocation(8,1);
         setSize(885,674);
 
@@ -94,6 +139,9 @@ public final class DlgRekapLabPerTahun extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        LoadHTML = new widget.editorpane();
+        LoadHTML.setBorder(null);
+        LoadHTML.setName("LoadHTML"); // NOI18N
         internalFrame1 = new widget.InternalFrame();
         Scroll = new widget.ScrollPane();
         tbBangsal = new widget.Table();
@@ -244,37 +292,280 @@ public final class DlgRekapLabPerTahun extends javax.swing.JDialog {
                 JOptionPane.showMessageDialog(null,"Maaf, data sudah habis. Tidak ada data yang bisa anda print...!!!!");
                 //TCari.requestFocus();
             }else if(tabMode.getRowCount()!=0){
+                try{
+                    File g = new File("file2.css");
+                    BufferedWriter bg = new BufferedWriter(new FileWriter(g));
+                    bg.write(
+                        ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
+                        ".isi2 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#323232;}"+
+                        ".isi3 td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
+                        ".isi4 td{font: 11px tahoma;height:12px;border-top: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
+                        ".isi5 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#AA0000;}"+
+                        ".isi6 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#FF0000;}"+
+                        ".isi7 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#C8C800;}"+
+                        ".isi8 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#00AA00;}"+
+                        ".isi9 td{font: 8.5px tahoma;border:none;height:12px;background: #ffffff;color:#969696;}"
+                    );
+                    bg.close();
 
-                Map<String, Object> param = new HashMap<>();         
-                param.put("namars",akses.getnamars());
-                param.put("alamatrs",akses.getalamatrs());
-                param.put("kotars",akses.getkabupatenrs());
-                param.put("propinsirs",akses.getpropinsirs());
-                param.put("kontakrs",akses.getkontakrs());
-                param.put("emailrs",akses.getemailrs());   
-                Sequel.queryu("delete from temporary where temp37='"+akses.getalamatip()+"'");
-                for(int r=0;r<tabMode.getRowCount();r++){ 
-                    if(!tbBangsal.getValueAt(r,0).toString().contains(">>")){
-                        Sequel.menyimpan("temporary","'"+r+"','"+
-                                        tabMode.getValueAt(r,0).toString()+"','"+
-                                        tabMode.getValueAt(r,1).toString()+"','"+
-                                        tabMode.getValueAt(r,2).toString()+"','"+
-                                        tabMode.getValueAt(r,3).toString()+"','"+
-                                        tabMode.getValueAt(r,4).toString()+"','"+
-                                        tabMode.getValueAt(r,5).toString()+"','"+
-                                        tabMode.getValueAt(r,6).toString()+"','"+
-                                        tabMode.getValueAt(r,7).toString()+"','"+
-                                        tabMode.getValueAt(r,8).toString()+"','"+
-                                        tabMode.getValueAt(r,9).toString()+"','"+
-                                        tabMode.getValueAt(r,10).toString()+"','"+
-                                        tabMode.getValueAt(r,11).toString()+"','"+
-                                        tabMode.getValueAt(r,12).toString()+"','"+
-                                        tabMode.getValueAt(r,13).toString()+"','"+
-                                        tabMode.getValueAt(r,14).toString()+"','','','','','','','','','','','','','','','','','','','','','','"+akses.getalamatip()+"'","Transaksi");
-                    }                    
+                    File f;
+                    BufferedWriter bw;
+                    StringBuilder htmlContent;
+
+                    String pilihan =(String) JOptionPane.showInputDialog(null,"Silahkan pilih laporan..!","Pilihan Cetak",JOptionPane.QUESTION_MESSAGE,null,new Object[]{"Laporan 1 (HTML)","Laporan 2 (WPS)","Laporan 3 (Excel)","Laporan 4 (CSV)","Laporan 5 (Jasper)"},"Laporan 1 (HTML)");
+                    if(pilihan==null){
+                        pilihan="";
+                    }
+                    switch (pilihan) {
+                        case "Laporan 1 (HTML)":
+                            htmlContent = new StringBuilder();
+                            htmlContent.append("<tr class='isi2'>").
+                                            append("<td valign='top' colspan='15' align='center'>").
+                                                append("<font size='4' face='Tahoma'>").append(akses.getnamars()).append("</font><br>").
+                                                append(akses.getalamatrs()).append(", ").append(akses.getkabupatenrs()).append(", ").append(akses.getpropinsirs()).append("<br>").
+                                                append(akses.getkontakrs()).append(", E-mail : ").append(akses.getemailrs()).append("<br><br>").
+                                                append("<font size='2' face='Tahoma'>LAPORAN REKAP LABORATORIUM PER TAHUN<br><br></font>").
+                                            append("</td>").
+                                        append("</tr>").
+                                        append("<tr class='isi'>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jenis Pemeriksaan</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jan</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Feb</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Mar</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Apr</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Mei</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jun</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jul</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Agu</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Sep</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Okt</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nov</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Des</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Total</b></td>").
+                                        append("</tr>");
+                            for(i=0;i<tabMode.getRowCount();i++){
+                                htmlContent.append("<tr class='isi'>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,0).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,1).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,2).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,3).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,4).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,5).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,6).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,7).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,8).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,9).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,10).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,11).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,12).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,13).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,14).toString()).append("</td>").
+                                            append("</tr>");
+                            }
+                            LoadHTML.setText(
+                                "<html>"+
+                                  "<table width='1650px' border='0' align='center' cellpadding='1px' cellspacing='0' class='tbl_form'>"+
+                                   htmlContent.toString()+
+                                  "</table>"+
+                                "</html>"
+                            );
+                            htmlContent=null;
+
+                            f = new File("LaporanRekapLaboratoriumPerTahun.html");
+                            bw = new BufferedWriter(new FileWriter(f));
+                            bw.write(LoadHTML.getText().replaceAll("<head>","<head>"+
+                                        "<link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />")
+                            );
+                            bw.close();
+                            LoadHTML.setText("");
+                            Desktop.getDesktop().browse(f.toURI());
+                            break;
+
+                        case "Laporan 2 (WPS)":
+                            htmlContent = new StringBuilder();
+                            htmlContent.append("<tr class='isi2'>").
+                                            append("<td valign='top' colspan='15' align='center'>").
+                                                append("<font size='4' face='Tahoma'>").append(akses.getnamars()).append("</font><br>").
+                                                append(akses.getalamatrs()).append(", ").append(akses.getkabupatenrs()).append(", ").append(akses.getpropinsirs()).append("<br>").
+                                                append(akses.getkontakrs()).append(", E-mail : ").append(akses.getemailrs()).append("<br><br>").
+                                                append("<font size='2' face='Tahoma'>LAPORAN REKAP LABORATORIUM PER TAHUN<br><br></font>").
+                                            append("</td>").
+                                        append("</tr>").
+                                        append("<tr class='isi'>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jenis Pemeriksaan</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jan</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Feb</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Mar</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Apr</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Mei</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jun</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jul</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Agu</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Sep</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Okt</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nov</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Des</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Total</b></td>").
+                                        append("</tr>");
+                            for(i=0;i<tabMode.getRowCount();i++){
+                                htmlContent.append("<tr class='isi'>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,0).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,1).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,2).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,3).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,4).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,5).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,6).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,7).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,8).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,9).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,10).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,11).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,12).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,13).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,14).toString()).append("</td>").
+                                            append("</tr>");
+                            }
+                            LoadHTML.setText(
+                                "<html>"+
+                                  "<table width='1650px' border='0' align='center' cellpadding='1px' cellspacing='0' class='tbl_form'>"+
+                                   htmlContent.toString()+
+                                  "</table>"+
+                                "</html>"
+                            );
+                            htmlContent=null;
+
+                            f = new File("LaporanRekapLaboratoriumPerTahun.wps");
+                            bw = new BufferedWriter(new FileWriter(f));
+                            bw.write(LoadHTML.getText().replaceAll("<head>","<head>"+
+                                        "<link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />")
+                            );
+                            bw.close();
+                            LoadHTML.setText("");
+                            Valid.panggilUrl2(f.toString());
+                            break;
+
+                        case "Laporan 3 (Excel)":
+                            htmlContent = new StringBuilder();
+                            htmlContent.append("<tr class='isi2'>").
+                                            append("<td valign='top' colspan='15' align='center'>").
+                                                append("<font size='4' face='Tahoma'>").append(akses.getnamars()).append("</font><br>").
+                                                append(akses.getalamatrs()).append(", ").append(akses.getkabupatenrs()).append(", ").append(akses.getpropinsirs()).append("<br>").
+                                                append(akses.getkontakrs()).append(", E-mail : ").append(akses.getemailrs()).append("<br><br>").
+                                                append("<font size='2' face='Tahoma'>LAPORAN REKAP LABORATORIUM PER TAHUN<br><br></font>").
+                                            append("</td>").
+                                        append("</tr>").
+                                        append("<tr class='isi'>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No.</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jenis Pemeriksaan</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jan</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Feb</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Mar</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Apr</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Mei</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jun</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jul</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Agu</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Sep</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Okt</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nov</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Des</b></td>").
+                                            append("<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Total</b></td>").
+                                        append("</tr>");
+                            for(i=0;i<tabMode.getRowCount();i++){
+                                htmlContent.append("<tr class='isi'>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,0).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,1).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,2).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,3).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,4).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,5).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,6).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,7).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,8).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,9).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,10).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,11).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,12).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,13).toString()).append("</td>").
+                                                append("<td valign='top'>").append(tbBangsal.getValueAt(i,14).toString()).append("</td>").
+                                            append("</tr>");
+                            }
+                            LoadHTML.setText(
+                                "<html>"+
+                                  "<table width='1650px' border='0' align='center' cellpadding='1px' cellspacing='0' class='tbl_form'>"+
+                                   htmlContent.toString()+
+                                  "</table>"+
+                                "</html>"
+                            );
+                            htmlContent=null;
+
+                            f = new File("LaporanRekapLaboratoriumPerTahun.xls");
+                            bw = new BufferedWriter(new FileWriter(f));
+                            bw.write(LoadHTML.getText().replaceAll("<head>","<head>"+
+                                        "<link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />")
+                            );
+                            bw.close();
+                            LoadHTML.setText("");
+                            Valid.panggilUrl2(f.toString());
+                            break;
+
+                        case "Laporan 4 (CSV)":
+                            htmlContent = new StringBuilder();
+                            htmlContent.append(
+                                "\"No.\";\"Jenis Pemeriksaan\";\"Jan\";\"Feb\";\"Mar\";\"Apr\";\"Mei\";\"Jun\";\"Jul\";\"Agu\";\"Sep\";\"Okt\";\"Nov\";\"Des\";\"Total\"\n"
+                            );
+                            for(i=0;i<tabMode.getRowCount();i++){
+                                htmlContent.append("\"").append(tbBangsal.getValueAt(i,0).toString()).append("\";\"").append(tbBangsal.getValueAt(i,1).toString()).append("\";\"").append(tbBangsal.getValueAt(i,2).toString()).append("\";\"").append(tbBangsal.getValueAt(i,3).toString()).append("\";\"").append(tbBangsal.getValueAt(i,4).toString()).append("\";\"").append(tbBangsal.getValueAt(i,5).toString()).append("\";\"").append(tbBangsal.getValueAt(i,6).toString()).append("\";\"").append(tbBangsal.getValueAt(i,7).toString()).append("\";\"").append(tbBangsal.getValueAt(i,8).toString()).append("\";\"").append(tbBangsal.getValueAt(i,9).toString()).append("\";\"").append(tbBangsal.getValueAt(i,10).toString()).append("\";\"").append(tbBangsal.getValueAt(i,11).toString()).append("\";\"").append(tbBangsal.getValueAt(i,12).toString()).append("\";\"").append(tbBangsal.getValueAt(i,13).toString()).append("\";\"").append(tbBangsal.getValueAt(i,14).toString()).append("\"\n");
+                            }
+                            f = new File("LaporanRekapLaboratoriumPerTahun.csv");
+                            bw = new BufferedWriter(new FileWriter(f));
+                            bw.write(htmlContent.toString());
+                            bw.close();
+                            htmlContent=null;
+                            Valid.panggilUrl2(f.toString());
+                            break;
+
+                        case "Laporan 5 (Jasper)":
+                            Map<String, Object> param = new HashMap<>();
+                            param.put("namars",akses.getnamars());
+                            param.put("alamatrs",akses.getalamatrs());
+                            param.put("kotars",akses.getkabupatenrs());
+                            param.put("propinsirs",akses.getpropinsirs());
+                            param.put("kontakrs",akses.getkontakrs());
+                            param.put("emailrs",akses.getemailrs());
+                            param.put("logo",Sequel.cariGambar("select setting.logo from setting"));
+                            Sequel.queryu("delete from temporary where temp37='"+akses.getalamatip()+"'");
+                            for(int r=0;r<tabMode.getRowCount();r++){
+                                if(!tbBangsal.getValueAt(r,0).toString().contains(">>")){
+                                    Sequel.menyimpan("temporary","'"+r+"','"+
+                                                    tabMode.getValueAt(r,0).toString()+"','"+
+                                                    tabMode.getValueAt(r,1).toString()+"','"+
+                                                    tabMode.getValueAt(r,2).toString()+"','"+
+                                                    tabMode.getValueAt(r,3).toString()+"','"+
+                                                    tabMode.getValueAt(r,4).toString()+"','"+
+                                                    tabMode.getValueAt(r,5).toString()+"','"+
+                                                    tabMode.getValueAt(r,6).toString()+"','"+
+                                                    tabMode.getValueAt(r,7).toString()+"','"+
+                                                    tabMode.getValueAt(r,8).toString()+"','"+
+                                                    tabMode.getValueAt(r,9).toString()+"','"+
+                                                    tabMode.getValueAt(r,10).toString()+"','"+
+                                                    tabMode.getValueAt(r,11).toString()+"','"+
+                                                    tabMode.getValueAt(r,12).toString()+"','"+
+                                                    tabMode.getValueAt(r,13).toString()+"','"+
+                                                    tabMode.getValueAt(r,14).toString()+"','','','','','','','','','','','','','','','','','','','','','','"+akses.getalamatip()+"'","Transaksi");
+                                }
+                            }
+
+                            Valid.MyReportqry("rptRekapLabPerTahun.jasper","report","::[ Laporan Rekap Laboratorium Per Tahun ]::","select * from temporary where temporary.temp37='"+akses.getalamatip()+"' order by temporary.no",param);
+
+                            break;
+                    }
+                }catch(Exception e){
+                    System.out.println("Notifikasi : "+e);
                 }
-
-                Valid.MyReportqry("rptRekapLabPerTahun.jasper","report","::[ Laporan Rekap Laboratorium Per Tahun ]::","select * from temporary where temporary.temp37='"+akses.getalamatip()+"' order by temporary.no",param);
             }
             this.setCursor(Cursor.getDefaultCursor());
         }else{
@@ -326,7 +617,11 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
            TCari.setText("");
-           runBackground(() ->tampil());
+           runBackground(() ->{
+               tahun=ThnCari.getSelectedItem().toString();
+               unduhData();
+               tampil();
+           });
     }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
@@ -379,6 +674,7 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private widget.editorpane LoadHTML;
     private widget.Button BtnAll;
     private widget.Button BtnCari;
     private widget.Button BtnKeluar;
@@ -394,71 +690,24 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
     private widget.Table tbBangsal;
     // End of variables declaration//GEN-END:variables
 
-    private void tampil(){        
-        try{   
-            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); 
-            Valid.tabelKosong(tabMode);
+    private void unduhData(){
+        try{
+            berhasil=true;
+            file=new File("./cache/rekaplabpertahun"+tahun+".iyem");
+            file.createNewFile();
+            fileWriter = new FileWriter(file);
+            iyembuilder = new StringBuilder();
             ps=koneksi.prepareStatement(
-                "select jns_perawatan_lab.kd_jenis_prw,jns_perawatan_lab.nm_perawatan from jns_perawatan_lab where jns_perawatan_lab.status='1' "+(TCari.getText().trim().equals("")?"":"and jns_perawatan_lab.nm_perawatan like ? ")+"order by jns_perawatan_lab.nm_perawatan");
+                "select jns_perawatan_lab.kd_jenis_prw,jns_perawatan_lab.nm_perawatan from jns_perawatan_lab where jns_perawatan_lab.status='1' order by jns_perawatan_lab.nm_perawatan"
+            );
             try {
-                if(!TCari.getText().trim().equals("")){
-                    ps.setString(1,"%"+TCari.getText()+"%");
-                } 
                 rs=ps.executeQuery();
-                i=1;
                 while(rs.next()){
-                    jan=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-01%");
-                    feb=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-02%");
-                    mar=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-03%");
-                    apr=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-04%");
-                    mei=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-05%");
-                    jun=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-06%");
-                    jul=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-07%");
-                    agu=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-08%");
-                    sep=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-09%");
-                    okt=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-10%");
-                    nov=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-11%");
-                    des=Sequel.cariInteger("select count(kd_jenis_prw) from periksa_lab where kd_jenis_prw=? and tgl_periksa like ?",rs.getString("kd_jenis_prw"),"%"+ThnCari.getSelectedItem()+"-12%");
-                    tabMode.addRow(new Object[]{
-                        i+"",rs.getString("kd_jenis_prw")+" "+rs.getString("nm_perawatan"),jan+"",feb+"",mar+"",apr+"",mei+"",jun+"",jul+"",agu+"",
-                        sep+"",okt+"",nov+"",des+"",(jan+feb+mar+apr+mei+jun+jul+agu+sep+okt+nov+des)+""
-                    });
-                    ps2=koneksi.prepareStatement("select id_template,Pemeriksaan from template_laboratorium where kd_jenis_prw=? order by urut");
-                    try {
-                        ps2.setString(1,rs.getString("kd_jenis_prw"));
-                        rs2=ps2.executeQuery();
-                        while(rs2.next()){
-                            jan=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-01%");
-                            feb=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-02%");
-                            mar=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-03%");
-                            apr=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-04%");
-                            mei=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-05%");
-                            jun=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-06%");
-                            jul=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-07%");
-                            agu=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-08%");
-                            sep=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-09%");
-                            okt=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-10%");
-                            nov=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-11%");
-                            des=Sequel.cariInteger("select count(id_template) from detail_periksa_lab where id_template=? and tgl_periksa like ?",rs2.getString("id_template"),"%"+ThnCari.getSelectedItem()+"-12%");
-                            tabMode.addRow(new Object[]{
-                                "","    "+rs2.getString("Pemeriksaan"),jan+"",feb+"",mar+"",apr+"",mei+"",jun+"",jul+"",agu+"",
-                                sep+"",okt+"",nov+"",des+"",(jan+feb+mar+apr+mei+jun+jul+agu+sep+okt+nov+des)+""
-                            });
-                        }
-                    } catch (Exception e) {
-                        System.out.println("Notif 2 : "+e);
-                    } finally{
-                        if(rs2!=null){
-                            rs2.close();
-                        }
-                        if(ps2!=null){
-                            ps2.close();
-                        }
-                    }
-                    i++;
+                    iyembuilder.append("{\"Kode\":\"").append(String.valueOf(rs.getString("kd_jenis_prw")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"Nama\":\"").append(String.valueOf(rs.getString("nm_perawatan")).replace("\\","\\\\").replace("\"","\\\"")).append("\"},");
                 }
             } catch (Exception e) {
-                System.out.println("Notif : "+e);
+                System.out.println("Notifikasi : "+e);
+                berhasil=false;
             } finally{
                 if(rs!=null){
                     rs.close();
@@ -467,10 +716,199 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                     ps.close();
                 }
             }
-            this.setCursor(Cursor.getDefaultCursor());
+            if (iyembuilder.length() > 0) {
+                iyembuilder.setLength(iyembuilder.length() - 1);
+            }
+            fileWriter.write("{\"master\":["+iyembuilder+"]");
+            iyembuilder = new StringBuilder();
+            ps=koneksi.prepareStatement(
+                "select template_laboratorium.kd_jenis_prw,template_laboratorium.id_template,template_laboratorium.Pemeriksaan from template_laboratorium order by template_laboratorium.kd_jenis_prw,template_laboratorium.urut"
+            );
+            try {
+                rs=ps.executeQuery();
+                while(rs.next()){
+                    iyembuilder.append("{\"Kode\":\"").append(String.valueOf(rs.getString("kd_jenis_prw")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"IdTemplate\":\"").append(rs.getString("id_template")).append("\",\"Pemeriksaan\":\"").append(String.valueOf(rs.getString("Pemeriksaan")).replace("\\","\\\\").replace("\"","\\\"")).append("\"},");
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi : "+e);
+                berhasil=false;
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+            if (iyembuilder.length() > 0) {
+                iyembuilder.setLength(iyembuilder.length() - 1);
+            }
+            fileWriter.write(",\"template\":["+iyembuilder+"]");
+            iyembuilder = new StringBuilder();
+            ps=koneksi.prepareStatement(
+                "select periksa_lab.kd_jenis_prw,month(periksa_lab.tgl_periksa) as bulan,count(periksa_lab.kd_jenis_prw) as jumlah from periksa_lab where periksa_lab.tgl_periksa between ? and ? "+
+                "group by periksa_lab.kd_jenis_prw,month(periksa_lab.tgl_periksa)"
+            );
+            try {
+                ps.setString(1,tahun+"-01-01");
+                ps.setString(2,tahun+"-12-31");
+                rs=ps.executeQuery();
+                while(rs.next()){
+                    iyembuilder.append("{\"Kode\":\"").append(String.valueOf(rs.getString("kd_jenis_prw")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"Bulan\":\"").append(rs.getString("bulan")).append("\",\"Jumlah\":\"").append(rs.getString("jumlah")).append("\"},");
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi : "+e);
+                berhasil=false;
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+            if (iyembuilder.length() > 0) {
+                iyembuilder.setLength(iyembuilder.length() - 1);
+            }
+            fileWriter.write(",\"periksa\":["+iyembuilder+"]");
+            iyembuilder = new StringBuilder();
+            ps=koneksi.prepareStatement(
+                "select detail_periksa_lab.id_template,month(detail_periksa_lab.tgl_periksa) as bulan,count(detail_periksa_lab.id_template) as jumlah from detail_periksa_lab "+
+                "where detail_periksa_lab.tgl_periksa between ? and ? group by detail_periksa_lab.id_template,month(detail_periksa_lab.tgl_periksa)"
+            );
+            try {
+                ps.setString(1,tahun+"-01-01");
+                ps.setString(2,tahun+"-12-31");
+                rs=ps.executeQuery();
+                while(rs.next()){
+                    iyembuilder.append("{\"IdTemplate\":\"").append(rs.getString("id_template")).append("\",\"Bulan\":\"").append(rs.getString("bulan")).append("\",\"Jumlah\":\"").append(rs.getString("jumlah")).append("\"},");
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi : "+e);
+                berhasil=false;
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+            if (iyembuilder.length() > 0) {
+                iyembuilder.setLength(iyembuilder.length() - 1);
+            }
+            fileWriter.write(",\"detail\":["+iyembuilder+"]}");
+            fileWriter.flush();
+            iyembuilder=null;
+        }catch(Exception e){
+            System.out.println("Notifikasi : "+e);
+            berhasil=false;
+        }finally{
+            if (fileWriter != null) try { fileWriter.close(); } catch (Exception e) {}
+            if(berhasil==false){
+                file.delete();
+            }
+        }
+    }
+
+    private void tampil(){
+        try{
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+            berhasil=true;
+            tahun=ThnCari.getSelectedItem().toString();
+            if((new File("./cache/rekaplabpertahun"+tahun+".iyem").exists()==false)||(Valid.minutesOld("./cache/rekaplabpertahun"+tahun+".iyem")>60)){
+                unduhData();
+            }
+
+            Valid.tabelKosong(tabMode);
+            rekap.clear();
+            nama.clear();
+            template.clear();
+            rekapdetail.clear();
+            namadetail.clear();
+            myObj = new FileReader("./cache/rekaplabpertahun"+tahun+".iyem");
+            root = mapper.readTree(myObj);
+            myObj.close();
+            response = root.path("master");
+            if(response.isArray()){
+                for(JsonNode list:response){
+                    if(TCari.getText().trim().equals("")||list.path("Nama").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())){
+                        rekap.put(list.path("Kode").asText().toLowerCase(),new int[13]);
+                        nama.put(list.path("Kode").asText().toLowerCase(),list.path("Kode").asText()+" "+list.path("Nama").asText());
+                        template.put(list.path("Kode").asText().toLowerCase(),new ArrayList<>());
+                    }
+                }
+            }else{
+                berhasil=false;
+            }
+            response = root.path("template");
+            if(response.isArray()){
+                for(JsonNode list:response){
+                    if(template.get(list.path("Kode").asText().toLowerCase())!=null){
+                        template.get(list.path("Kode").asText().toLowerCase()).add(list.path("IdTemplate").asText());
+                        rekapdetail.put(list.path("IdTemplate").asText(),new int[13]);
+                        namadetail.put(list.path("IdTemplate").asText(),list.path("Pemeriksaan").asText());
+                    }
+                }
+            }else{
+                berhasil=false;
+            }
+            response = root.path("periksa");
+            if(response.isArray()){
+                for(JsonNode list:response){
+                    data=rekap.get(list.path("Kode").asText().toLowerCase());
+                    if(data!=null){
+                        data[list.path("Bulan").asInt()]=data[list.path("Bulan").asInt()]+list.path("Jumlah").asInt();
+                        data[0]=data[0]+list.path("Jumlah").asInt();
+                    }
+                }
+            }else{
+                berhasil=false;
+            }
+            response = root.path("detail");
+            if(response.isArray()){
+                for(JsonNode list:response){
+                    data=rekapdetail.get(list.path("IdTemplate").asText());
+                    if(data!=null){
+                        data[list.path("Bulan").asInt()]=list.path("Jumlah").asInt();
+                        data[0]=data[0]+list.path("Jumlah").asInt();
+                    }
+                }
+            }else{
+                berhasil=false;
+            }
+
+            i=1;
+            for(String kode:rekap.keySet()){
+                tampilBaris(i+"",nama.get(kode),rekap.get(kode));
+                for(String id:template.get(kode)){
+                    tampilBaris("","    "+namadetail.get(id),rekapdetail.get(id));
+                }
+                i++;
+            }
         }catch(Exception e){
             System.out.println("Notif : "+e);
-        }    
+            berhasil=false;
+        }finally{
+            if (myObj != null) try { myObj.close(); } catch (Exception e) {}
+            if(berhasil==false){
+                new File("./cache/rekaplabpertahun"+tahun+".iyem").delete();
+            }
+            response = null;
+            root = null;
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+    }
+
+    private void tampilBaris(String nomor,String nama,int[] data){
+        baris=new Object[15];
+        baris[0]=nomor;
+        baris[1]=nama;
+        for(bulan=1;bulan<=12;bulan++){
+            baris[bulan+1]=data[bulan]+"";
+        }
+        baris[14]=data[0]+"";
+        tabMode.addRow(baris);
     }
 
     private void runBackground(Runnable task) {

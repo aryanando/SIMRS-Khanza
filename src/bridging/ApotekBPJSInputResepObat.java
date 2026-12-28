@@ -14,6 +14,7 @@ package bridging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fungsi.batasInput;
 import fungsi.WarnaTable2;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
@@ -56,6 +57,7 @@ import simrskhanza.DlgCariBangsal;
  * @author dosen
  */
 public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
+    private Timer timerJam;
     private final DefaultTableModel tabModeobat,tabModeObatRacikan,tabModeDetailObatRacikan;
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
@@ -92,6 +94,7 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
     public ApotekBPJSInputResepObat(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        NmPasien.setDocument(new batasInput((byte)50).getKata(NmPasien));
         this.setLocation(10,2);
         setSize(656,250);
         
@@ -129,6 +132,7 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
         };
         
         tbObat.setModel(tabModeobat);
+        tbObat.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         for (i = 0; i < 16; i++) {
@@ -229,6 +233,7 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
         };
 
         tbObatRacikan.setModel(tabModeObatRacikan);
+        tbObatRacikan.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         tbObatRacikan.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObatRacikan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);        
         
@@ -279,6 +284,7 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
         };
 
         tbDetailObatRacikan.setModel(tabModeDetailObatRacikan);
+        tbDetailObatRacikan.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         tbDetailObatRacikan.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbDetailObatRacikan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);        
         
@@ -1380,16 +1386,15 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             resepiter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
                             resepiter.setLocationRelativeTo(internalFrame1);
                         }
-                        if (resepiter == null) return;
                         if (!resepiter.isVisible()) {
                             resepiter.setNoRm(TNoRW.getText(),TNoRM.getText(),NmPasien.getText(),DTPTgl.getDate(),KdDPJP.getText(),Iterasi.getSelectedItem().toString(),NoResep.getText());
                         }
                         
                         if (resepiter.isVisible()) {
                             resepiter.toFront();
-                            return;
+                        }else{
+                            resepiter.setVisible(true);
                         }
-                        resepiter.setVisible(true);
                     }
                     dispose();
                 }
@@ -2187,6 +2192,23 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             }
         };
         // Timer
-        new Timer(1000, taskPerformer).start();
+        timerJam = new javax.swing.Timer(1000, taskPerformer);
+        timerJam.start();
+    }
+    
+    @Override
+    public void dispose() {
+        if (timerJam != null) {
+            timerJam.stop();
+        }
+        super.dispose();
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (timerJam != null && !timerJam.isRunning()) {
+            timerJam.start();
+        }
     }
 }

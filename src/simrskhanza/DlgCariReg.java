@@ -80,6 +80,7 @@ public final class DlgCariReg extends javax.swing.JDialog {
              }
         };
         tbPetugas.setModel(tabMode);
+        tbPetugas.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbPetugas.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbPetugas.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -339,8 +340,8 @@ public final class DlgCariReg extends javax.swing.JDialog {
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            runBackground(() -> tampil());
             TCari.setText("");
+            runBackground(() -> tampil());
         }else{
             Valid.pindah(evt, BtnAll, BtnKeluar);
         }

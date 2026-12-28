@@ -23,7 +23,6 @@ import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -54,6 +53,7 @@ public final class DlgCariObat3 extends javax.swing.JDialog {
     private int i=0,jml=0;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private boolean sukses=true;
     private ResultSet rstampilbarang,rsstokmasuk,rspemberian,rskeluar,rsretur,rscariharga,rspasien;
     private PreparedStatement pstampilbarang,psstokmasuk,pspemberian,pskeluar,psretur,psimpanretur,pscariharga,
                               pshapusobat,pshapusretur,psobatsimpan,psupdategudang,psupdategudang2,pspasien;
@@ -95,6 +95,7 @@ public final class DlgCariObat3 extends javax.swing.JDialog {
              }
         };
         tbObat.setModel(tabMode);
+        tbObat.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         //tbPenyakit.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbPenyakit.getBackground()));
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -454,7 +455,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             int reply = JOptionPane.showConfirmDialog(rootPane,"Eeiiiiiits, udah bener belum data yang mau disimpan..??","Konfirmasi",JOptionPane.YES_NO_OPTION);
             if (reply == JOptionPane.YES_OPTION) {
                 try {  
-                    Sequel.AutoComitFalse(); 
+                    Sequel.AutoComitFalse();
+                    sukses=true;
                     jml=tbObat.getRowCount();
                     for(i=0;i<jml;i++){   
                         harga=0;
@@ -496,7 +498,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 }
                             }
                         } catch (Exception e) {
-                            System.out.println("Notofikasi : "+e);
+                            sukses=false;
+                            System.out.println("Notifikasi : "+e);
                         } finally{
                             if(rscariharga != null){
                                 rscariharga.close();
@@ -549,7 +552,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             pshapusobat.setString(5,tbObat.getValueAt(i,14).toString());
                             pshapusobat.executeUpdate();
                         } catch (Exception e) {
-                            System.out.println("Notofikasi : "+e);
+                            sukses=false;
+                            System.out.println("Notifikasi : "+e);
                         } finally{
                             if(pshapusobat != null){
                                 pshapusobat.close();
@@ -581,7 +585,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                             psupdategudang.setString(5,tbObat.getValueAt(i,14).toString());
                                             psupdategudang.executeUpdate(); 
                                         } catch (Exception e) {
-                                            System.out.println("Notofikasi : "+e);
+                                            sukses=false;
+                                            System.out.println("Notifikasi : "+e);
                                         } finally{
                                             if(psupdategudang != null){
                                                 psupdategudang.close();
@@ -596,7 +601,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                             psupdategudang.setString(3,kdgudang.getText());
                                             psupdategudang.executeUpdate(); 
                                         } catch (Exception e) {
-                                            System.out.println("Notofikasi : "+e);
+                                            sukses=false;
+                                            System.out.println("Notifikasi : "+e);
                                         } finally{
                                             if(psupdategudang != null){
                                                 psupdategudang.close();
@@ -605,6 +611,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                     }
                                 }  
                             } catch (Exception e) {
+                                sukses=false;
                                 System.out.println("Notifikasi : "+e);
                             } finally{
                                 if(rsretur != null){
@@ -624,7 +631,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 pshapusretur.setString(4,tbObat.getValueAt(i,14).toString());
                                 pshapusretur.executeUpdate();  
                             } catch (Exception e) {
-                                System.out.println("Notofikasi : "+e);
+                                sukses=false;
+                                System.out.println("Notifikasi : "+e);
                             } finally{
                                 if(pshapusretur != null){
                                     pshapusretur.close();
@@ -655,7 +663,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                         psupdategudang2.setString(5,tbObat.getValueAt(i,14).toString());
                                         psupdategudang2.executeUpdate();
                                     } catch (Exception e) {
-                                        System.out.println("Notofikasi : "+e);
+                                        sukses=false;
+                                        System.out.println("Notifikasi : "+e);
                                     } finally{
                                         if(psupdategudang2 != null){
                                             psupdategudang2.close();
@@ -670,7 +679,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                         psupdategudang2.setString(3,kdgudang.getText());
                                         psupdategudang2.executeUpdate();
                                     } catch (Exception e) {
-                                        System.out.println("Notofikasi : "+e);
+                                        sukses=false;
+                                        System.out.println("Notifikasi : "+e);
                                     } finally{
                                         if(psupdategudang2 != null){
                                             psupdategudang2.close();
@@ -678,7 +688,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                     }
                                 }
                             } catch (Exception e) {
-                                System.out.println("Notofikasi : "+e);
+                                sukses=false;
+                                System.out.println("Notifikasi : "+e);
                             } finally{
                                 if(psimpanretur != null){
                                     psimpanretur.close();
@@ -780,17 +791,30 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 psobatsimpan.executeUpdate();  
                             }
                         } catch (Exception e) {
-                            System.out.println("Notofikasi : "+e);
+                            sukses=false;
+                            System.out.println("Notifikasi : "+e);
                         } finally{
                             if(psobatsimpan != null){
                                 psobatsimpan.close();
                             }
                         }                     
-                    }    
-                    Sequel.AutoComitTrue();
-                    runBackground(() ->tampil()); 
+                    }
                 }catch(Exception e){
-                    System.out.println(e);
+                    sukses=false;
+                    System.out.println("Notifikasi : "+e);
+                }
+
+                if(sukses==true){
+                    Sequel.Commit();
+                }else{
+                    sukses=false;
+                    JOptionPane.showMessageDialog(null,"Terjadi kesalahan saat pemrosesan data, transaksi dibatalkan.\nPeriksa kembali data sebelum melanjutkan menyimpan..!!");
+                    Sequel.RollBack();
+                }
+                Sequel.AutoComitTrue();
+
+                if(sukses==true){
+                    runBackground(() ->tampil());
                 }
             }                
         }
@@ -819,38 +843,47 @@ private void TanggalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_T
                 pspasien=koneksi.prepareStatement(
                         "select pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.umur from pasien inner join reg_periksa on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                                 "where reg_periksa.no_rawat=?");
-                pspasien.setString(1,TNoRw.getText());
-                rspasien=pspasien.executeQuery();
-                while(rspasien.next()){
-                    Sequel.queryu("delete from temporary where temp37='"+akses.getalamatip()+"'");
-                    for(i=0;i<tbObat.getRowCount();i++){
-                        Sequel.menyimpan("temporary","'"+i+"','"+
-                                tbObat.getValueAt(i,2).toString()+"','"+
-                                tbObat.getValueAt(i,3).toString()+"','"+
-                                tbObat.getValueAt(i,4).toString()+"','"+
-                                tbObat.getValueAt(i,5).toString()+"','"+
-                                tbObat.getValueAt(i,6).toString()+"','"+
-                                tbObat.getValueAt(i,7).toString()+"','"+
-                                tbObat.getValueAt(i,8).toString()+"','"+
-                                tbObat.getValueAt(i,9).toString()+"','"+
-                                tbObat.getValueAt(i,10).toString()+"','"+
-                                tbObat.getValueAt(i,11).toString()+"','"+
-                                tbObat.getValueAt(i,12).toString()+"','','','','','','','','','','','','','','','','','','','','','','','','','','"+akses.getalamatip()+"'","Data User");
+                try {
+                    pspasien.setString(1,TNoRw.getText());
+                    rspasien=pspasien.executeQuery();
+                    while(rspasien.next()){
+                        Sequel.queryu("delete from temporary where temp37='"+akses.getalamatip()+"'");
+                        for(i=0;i<tbObat.getRowCount();i++){
+                            Sequel.menyimpan("temporary","'"+i+"','"+
+                                    tbObat.getValueAt(i,2).toString()+"','"+
+                                    tbObat.getValueAt(i,3).toString()+"','"+
+                                    tbObat.getValueAt(i,4).toString()+"','"+
+                                    tbObat.getValueAt(i,5).toString()+"','"+
+                                    tbObat.getValueAt(i,6).toString()+"','"+
+                                    tbObat.getValueAt(i,7).toString()+"','"+
+                                    tbObat.getValueAt(i,8).toString()+"','"+
+                                    tbObat.getValueAt(i,9).toString()+"','"+
+                                    tbObat.getValueAt(i,10).toString()+"','"+
+                                    tbObat.getValueAt(i,11).toString()+"','"+
+                                    tbObat.getValueAt(i,12).toString()+"','','','','','','','','','','','','','','','','','','','','','','','','','','"+akses.getalamatip()+"'","Data User");
+                        }
+                        Map<String, Object> param = new HashMap<>();
+                        param.put("norm",rspasien.getString("no_rkm_medis"));
+                        param.put("namapasien",rspasien.getString("nm_pasien"));
+                        param.put("jkel",rspasien.getString("jk"));
+                        param.put("umur",rspasien.getString("umur"));
+                        param.put("tanggal",Valid.SetTgl(Tanggal.getSelectedItem()+""));param.put("namars",akses.getnamars());
+                        param.put("alamatrs",akses.getalamatrs());
+                        param.put("kotars",akses.getkabupatenrs());
+                        param.put("propinsirs",akses.getpropinsirs());
+                        param.put("kontakrs",akses.getkontakrs());
+                        param.put("emailrs",akses.getemailrs());
+                        param.put("logo",Sequel.cariGambar("select setting.logo from setting"));
+                        Valid.MyReportqry("rptObatPasien.jasper","report","::[ Obat Keluar Masuk ]::","select * from temporary where temporary.temp37='"+akses.getalamatip()+"' order by temporary.no",param);
                     }
-                    Map<String, Object> param = new HashMap<>();
-                    param.put("norm",rspasien.getString("no_rkm_medis"));
-                    param.put("namapasien",rspasien.getString("nm_pasien"));
-                    param.put("jkel",rspasien.getString("jk"));
-                    param.put("umur",rspasien.getString("umur"));
-                    param.put("tanggal",Valid.SetTgl(Tanggal.getSelectedItem()+""));param.put("namars",akses.getnamars());
-                    param.put("alamatrs",akses.getalamatrs());
-                    param.put("kotars",akses.getkabupatenrs());
-                    param.put("propinsirs",akses.getpropinsirs());
-                    param.put("kontakrs",akses.getkontakrs());
-                    param.put("emailrs",akses.getemailrs());   
-                    param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
-                    Valid.MyReportqry("rptObatPasien.jasper","report","::[ Obat Keluar Masuk ]::","select * from temporary where temporary.temp37='"+akses.getalamatip()+"' order by temporary.no",param);
-                }                
+                } finally{
+                    if(rspasien!=null){
+                        rspasien.close();
+                    }
+                    if(pspasien!=null){
+                        pspasien.close();
+                    }
+                }
             } catch (Exception ex) {
                 System.out.println(ex);
             }
@@ -1231,7 +1264,7 @@ private void TanggalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_T
         }else if(kelas.getText().equals("Kelas 3")){
             Jeniskelas.setSelectedItem("Kelas 3");
         }else if(kelas.getText().equals("Kelas Utama")){
-            Jeniskelas.setSelectedItem("Utama");
+            Jeniskelas.setSelectedItem("Utama/BPJS");
         }else if(kelas.getText().equals("Kelas VIP")){
             Jeniskelas.setSelectedItem("VIP");
         }else if(kelas.getText().equals("Kelas VVIP")){

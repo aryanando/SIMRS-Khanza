@@ -223,22 +223,76 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                 );
                 bg.close();
 
-                File f = new File("RekapPermintaanDiet.html");
-                BufferedWriter bw = new BufferedWriter(new FileWriter(f));
-                bw.write(LoadHTML.getText().replaceAll("<head>","<head><link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />"+
-                    "<table width='"+(30+(kolom*180))+"px' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"+
-                    "<tr class='isi2'>"+
-                    "<td valign='top' align='center'>"+
-                    "<font size='4' face='Tahoma'>"+akses.getnamars()+"</font><br>"+
-                    akses.getalamatrs()+", "+akses.getkabupatenrs()+", "+akses.getpropinsirs()+"<br>"+
-                    akses.getkontakrs()+", E-mail : "+akses.getemailrs()+"<br><br>"+
-                    "<font size='2' face='Tahoma'>REKAP PERMINTAAN DIET PER CARA BAYAR & PER KELAS<br> TAHUN "+ThnCari.getSelectedItem()+" BULAN "+BlnCari.getSelectedItem()+"<br><br></font>"+
-                    "</td>"+
-                    "</tr>"+
-                    "</table>")
-                );
-                bw.close();
-                Desktop.getDesktop().browse(f.toURI());
+                File f;
+                BufferedWriter bw;
+
+                String pilihan =(String) JOptionPane.showInputDialog(null,"Silahkan pilih laporan..!","Pilihan Cetak",JOptionPane.QUESTION_MESSAGE,null,new Object[]{"Laporan 1 (HTML)","Laporan 2 (WPS)","Laporan 3 (Excel)","Laporan 4 (CSV)"},"Laporan 1 (HTML)");
+                if(pilihan==null){
+                    pilihan="";
+                }
+                switch (pilihan) {
+                    case "Laporan 1 (HTML)":
+                        f = new File("RekapPermintaanDiet.html");
+                        bw = new BufferedWriter(new FileWriter(f));
+                        bw.write(LoadHTML.getText().replaceAll("<head>","<head><link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />"+
+                            "<table width='"+(30+(kolom*180))+"px' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"+
+                            "<tr class='isi2'>"+
+                            "<td valign='top' align='center'>"+
+                            "<font size='4' face='Tahoma'>"+akses.getnamars()+"</font><br>"+
+                            akses.getalamatrs()+", "+akses.getkabupatenrs()+", "+akses.getpropinsirs()+"<br>"+
+                            akses.getkontakrs()+", E-mail : "+akses.getemailrs()+"<br><br>"+
+                            "<font size='2' face='Tahoma'>REKAP PERMINTAAN DIET PER CARA BAYAR & PER KELAS<br> TAHUN "+ThnCari.getSelectedItem()+" BULAN "+BlnCari.getSelectedItem()+"<br><br></font>"+
+                            "</td>"+
+                            "</tr>"+
+                            "</table>")
+                        );
+                        bw.close();
+                        Desktop.getDesktop().browse(f.toURI());
+                        break;
+                    case "Laporan 2 (WPS)":
+                        f = new File("RekapPermintaanDiet.wps");
+                        bw = new BufferedWriter(new FileWriter(f));
+                        bw.write(LoadHTML.getText().replaceAll("<head>","<head><link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />"+
+                            "<table width='"+(30+(kolom*180))+"px' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"+
+                            "<tr class='isi2'>"+
+                            "<td valign='top' align='center'>"+
+                            "<font size='4' face='Tahoma'>"+akses.getnamars()+"</font><br>"+
+                            akses.getalamatrs()+", "+akses.getkabupatenrs()+", "+akses.getpropinsirs()+"<br>"+
+                            akses.getkontakrs()+", E-mail : "+akses.getemailrs()+"<br><br>"+
+                            "<font size='2' face='Tahoma'>REKAP PERMINTAAN DIET PER CARA BAYAR & PER KELAS<br> TAHUN "+ThnCari.getSelectedItem()+" BULAN "+BlnCari.getSelectedItem()+"<br><br></font>"+
+                            "</td>"+
+                            "</tr>"+
+                            "</table>")
+                        );
+                        bw.close();
+                        Valid.panggilUrl2(f.toString());
+                        break;
+                    case "Laporan 3 (Excel)":
+                        f = new File("RekapPermintaanDiet.xls");
+                        bw = new BufferedWriter(new FileWriter(f));
+                        bw.write(LoadHTML.getText().replaceAll("<head>","<head><link href=\"file2.css\" rel=\"stylesheet\" type=\"text/css\" />"+
+                            "<table width='"+(30+(kolom*180))+"px' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"+
+                            "<tr class='isi2'>"+
+                            "<td valign='top' align='center'>"+
+                            "<font size='4' face='Tahoma'>"+akses.getnamars()+"</font><br>"+
+                            akses.getalamatrs()+", "+akses.getkabupatenrs()+", "+akses.getpropinsirs()+"<br>"+
+                            akses.getkontakrs()+", E-mail : "+akses.getemailrs()+"<br><br>"+
+                            "<font size='2' face='Tahoma'>REKAP PERMINTAAN DIET PER CARA BAYAR & PER KELAS<br> TAHUN "+ThnCari.getSelectedItem()+" BULAN "+BlnCari.getSelectedItem()+"<br><br></font>"+
+                            "</td>"+
+                            "</tr>"+
+                            "</table>")
+                        );
+                        bw.close();
+                        Valid.panggilUrl2(f.toString());
+                        break;
+                    case "Laporan 4 (CSV)":
+                        f = new File("RekapPermintaanDiet.csv");
+                        bw = new BufferedWriter(new FileWriter(f));
+                        bw.write(LoadHTML.getText().replaceAll("\\s+"," ").replaceAll("\\s*</td>\\s*<td[^>]*>\\s*","\";\"").replaceAll("\\s*<tr[^>]*>\\s*<td[^>]*>\\s*","\"").replaceAll("\\s*</td>\\s*</tr>","\"\n").replaceAll("<br>"," ").replaceAll("<[^>]*>","").replaceAll("&nbsp;|&#160;"," ").replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&quot;","\"\"").replaceAll("&amp;","&").trim());
+                        bw.close();
+                        Valid.panggilUrl2(f.toString());
+                        break;
+                }
             } catch (Exception e) {
                 System.out.println("Notifikasi : "+e);
             }
@@ -351,8 +405,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                 jumlah=0;
                 for(i=0;i<kolom;i++){
                     stringk1="";stringk2="";stringk3="";stringutama="";stringvip="";stringvvip="";
-                    k1=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar_inap inner join kamar on "+
-                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar where "+
+                    k1=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar on "+
+                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and detail_beri_diet.kd_kamar=kamar.kd_kamar where "+
                          "detail_beri_diet.tanggal='"+ThnCari.getSelectedItem()+"-"+BlnCari.getSelectedItem()+"-"+tanggal+"' and kamar.kelas='Kelas 1' and reg_periksa.kd_pj='"+kodebayar[i]+"'");
                     jumlah=jumlah+k1;
                     totalk1[i]=totalk1[i]+k1;
@@ -360,8 +414,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         stringk1=""+k1;
                     }
                     
-                    k2=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar_inap inner join kamar on "+
-                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar where "+
+                    k2=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar on "+
+                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and detail_beri_diet.kd_kamar=kamar.kd_kamar where "+
                          "detail_beri_diet.tanggal='"+ThnCari.getSelectedItem()+"-"+BlnCari.getSelectedItem()+"-"+tanggal+"' and kamar.kelas='Kelas 2' and reg_periksa.kd_pj='"+kodebayar[i]+"'");
                     jumlah=jumlah+k2;
                     totalk2[i]=totalk2[i]+k2;
@@ -369,8 +423,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         stringk2=""+k2;
                     }
                     
-                    k3=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar_inap inner join kamar on "+
-                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar where "+
+                    k3=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar on "+
+                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and detail_beri_diet.kd_kamar=kamar.kd_kamar where "+
                          "detail_beri_diet.tanggal='"+ThnCari.getSelectedItem()+"-"+BlnCari.getSelectedItem()+"-"+tanggal+"' and kamar.kelas='Kelas 3' and reg_periksa.kd_pj='"+kodebayar[i]+"'");
                     jumlah=jumlah+k3;
                     totalk3[i]=totalk3[i]+k3;
@@ -378,8 +432,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         stringk3=""+k3;
                     }
                     
-                    utama=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar_inap inner join kamar on "+
-                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar where "+
+                    utama=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar on "+
+                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and detail_beri_diet.kd_kamar=kamar.kd_kamar where "+
                          "detail_beri_diet.tanggal='"+ThnCari.getSelectedItem()+"-"+BlnCari.getSelectedItem()+"-"+tanggal+"' and kamar.kelas='Kelas Utama' and reg_periksa.kd_pj='"+kodebayar[i]+"'");
                     jumlah=jumlah+utama;
                     totalutama[i]=totalutama[i]+utama;
@@ -387,8 +441,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         stringutama=""+utama;
                     }
                     
-                    vip=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar_inap inner join kamar on "+
-                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar where "+
+                    vip=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar on "+
+                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and detail_beri_diet.kd_kamar=kamar.kd_kamar where "+
                          "detail_beri_diet.tanggal='"+ThnCari.getSelectedItem()+"-"+BlnCari.getSelectedItem()+"-"+tanggal+"' and kamar.kelas='Kelas VIP' and reg_periksa.kd_pj='"+kodebayar[i]+"'");
                     jumlah=jumlah+vip;
                     totalvip[i]=totalvip[i]+vip;
@@ -396,8 +450,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         stringvip=""+vip;
                     }
                     
-                    vvip=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar_inap inner join kamar on "+
-                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar where "+
+                    vvip=Sequel.cariInteger("select count(detail_beri_diet.no_rawat) from detail_beri_diet inner join reg_periksa inner join kamar on "+
+                         "detail_beri_diet.no_rawat=reg_periksa.no_rawat and detail_beri_diet.kd_kamar=kamar.kd_kamar where "+
                          "detail_beri_diet.tanggal='"+ThnCari.getSelectedItem()+"-"+BlnCari.getSelectedItem()+"-"+tanggal+"' and kamar.kelas='Kelas VVIP' and reg_periksa.kd_pj='"+kodebayar[i]+"'");
                     jumlah=jumlah+vvip;
                     totalvvip[i]=totalvvip[i]+vvip;
@@ -437,6 +491,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                        htmlContent.toString()+
                       "</table>"+
                     "</html>");
+            htmlContent=null;
         } catch (Exception e) {
             System.out.println("laporan.DlgRL4A.prosesCari() 5 : "+e);
         } 

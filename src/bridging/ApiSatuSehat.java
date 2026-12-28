@@ -27,11 +27,12 @@ import org.springframework.web.client.RestTemplate;
 
 public class ApiSatuSehat {        
     private String key,clientid,urlauth,token;
-    private long millis;
+    private long millis,tokenKadaluarsa=0;
     private SSLContext sslContext;
     private SSLSocketFactory sslFactory;
     private Scheme scheme;
     private HttpComponentsClientHttpRequestFactory factory;
+    private RestTemplate rest;
     private ApiBPJSAesKeySpec mykey;
     private HttpHeaders header ;
     private JsonNode root;
@@ -48,13 +49,17 @@ public class ApiSatuSehat {
         }
     }
 
-    public String TokenSatuSehat(){
+    public synchronized String TokenSatuSehat(){
+        if((token!=null)&&(!token.equals(""))&&(System.currentTimeMillis()<tokenKadaluarsa)){
+            return token;
+        }
         try {    
             header = new HttpHeaders();
             header.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
             requestEntity = new HttpEntity("client_id="+clientid+"&client_secret="+key,header);
             root = mapper.readTree(getRest().exchange(urlauth+"/accesstoken?grant_type=client_credentials", HttpMethod.POST, requestEntity, String.class).getBody());
             token=root.path("access_token").asText();
+            tokenKadaluarsa=System.currentTimeMillis()+((root.path("expires_in").asLong(0)-120)*1000);
         } catch (Exception ex) {
             System.out.println("Notifikasi : "+ex);
         }
@@ -75,21 +80,24 @@ public class ApiSatuSehat {
         return data;
     }
     
-    public RestTemplate getRest() throws NoSuchAlgorithmException, KeyManagementException {
-        sslContext = SSLContext.getInstance("TLSv1.2");
-        TrustManager[] trustManagers= {
-            new X509TrustManager() {
-                public X509Certificate[] getAcceptedIssuers() {return null;}
-                public void checkServerTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
-                public void checkClientTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
-            }
-        };
-        sslContext.init(null,trustManagers , new SecureRandom());
-        sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        scheme=new Scheme("https",443,sslFactory);
-        factory=new HttpComponentsClientHttpRequestFactory();
-        factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
-        return new RestTemplate(factory);
+    public synchronized RestTemplate getRest() throws NoSuchAlgorithmException, KeyManagementException {
+        if(rest==null){
+            sslContext = SSLContext.getInstance("TLSv1.2");
+            TrustManager[] trustManagers= {
+                new X509TrustManager() {
+                    public X509Certificate[] getAcceptedIssuers() {return null;}
+                    public void checkServerTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
+                    public void checkClientTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
+                }
+            };
+            sslContext.init(null,trustManagers , new SecureRandom());
+            sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
+            scheme=new Scheme("https",443,sslFactory);
+            factory=new HttpComponentsClientHttpRequestFactory();
+            factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+            rest=new RestTemplate(factory);
+        }
+        return rest;
     }
 
 }

@@ -12,7 +12,6 @@ import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -26,6 +25,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import keuangan.Jurnal;
+import java.awt.event.WindowAdapter;
+import javax.swing.WindowConstants;
 
 public class DlgUbahPemesanan extends javax.swing.JDialog {
     private final DefaultTableModel tabMode;
@@ -50,6 +51,7 @@ public class DlgUbahPemesanan extends javax.swing.JDialog {
     private boolean sukses=true;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private DlgCariDataKonversi datakonversi;
     
     /** Creates new form DlgProgramStudi
      * @param parent
@@ -92,6 +94,7 @@ public class DlgUbahPemesanan extends javax.swing.JDialog {
              }
         };
         tbDokter.setModel(tabMode);
+        tbDokter.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbDokter.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbDokter.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -134,7 +137,7 @@ public class DlgUbahPemesanan extends javax.swing.JDialog {
 
         NoFaktur.setDocument(new batasInput((byte)20).getKata(NoFaktur));
         kdsup.setDocument(new batasInput((byte)5).getKata(kdsup));
-        kdptg.setDocument(new batasInput((byte)25).getKata(kdptg));
+        kdptg.setDocument(new batasInput((byte)20).getKata(kdptg));
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
     }
 
@@ -912,7 +915,7 @@ private void BtnCari1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
 
 private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppBersihkanActionPerformed
             for(i=0;i<tbDokter.getRowCount();i++){ 
-                tbDokter.setValueAt(null,i,0);
+                tbDokter.setValueAt("",i,0);
                 tbDokter.setValueAt(0,i,8);
                 tbDokter.setValueAt(0,i,9);
                 tbDokter.setValueAt(0,i,10);
@@ -920,6 +923,7 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
                 tbDokter.setValueAt(0,i,12);
                 tbDokter.setValueAt(0,i,13);
             }
+            getData();
 }//GEN-LAST:event_ppBersihkanActionPerformed
 
 private void NoFakturKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoFakturKeyPressed
@@ -1058,7 +1062,8 @@ private void kdgudangKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                 case KeyEvent.VK_DELETE:
                     try {
                         if(tbDokter.getSelectedColumn()==0){
-                            tbDokter.setValueAt(null, tbDokter.getSelectedRow(),0);
+                            tbDokter.setValueAt("", tbDokter.getSelectedRow(),0);
+                            getData();
                         }else if(tbDokter.getSelectedColumn()==7){
                             tbDokter.setValueAt("", tbDokter.getSelectedRow(),7);
                         }else if(tbDokter.getSelectedColumn()==9){
@@ -1119,59 +1124,58 @@ private void kdgudangKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             y=0;
                         }
                         if(y>0){
-                            DlgCariDataKonversi datakonversi=new DlgCariDataKonversi(null,false);
-                            datakonversi.addWindowListener(new WindowListener() {
-                                @Override
-                                public void windowOpened(WindowEvent e) {}
-                                @Override
-                                public void windowClosing(WindowEvent e) {}
-                                @Override
-                                public void windowClosed(WindowEvent e) {
-                                    if(datakonversi.getTable().getSelectedRow()!= -1){    
-                                        tbDokter.setValueAt(datakonversi.getTable().getValueAt(datakonversi.getTable().getSelectedRow(),1).toString(),tbDokter.getSelectedRow(),1);
-                                        try{
-                                            tbDokter.setValueAt(Double.parseDouble(datakonversi.getTable().getValueAt(datakonversi.getTable().getSelectedRow(),3).toString()),tbDokter.getSelectedRow(),25);
-                                        }catch(Exception er){
-                                            JOptionPane.showMessageDialog(null,"Gagal mengambil nilai konversi, nilai barang satuan kecil dianggap bernilai 1..!!");
-                                            tbDokter.setValueAt(1,tbDokter.getSelectedRow(),25);
+                            if (datakonversi == null || !datakonversi.isDisplayable()) {
+                                datakonversi=new DlgCariDataKonversi(null,false);
+                                datakonversi.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                                datakonversi.addWindowListener(new WindowAdapter() {
+                                    @Override
+                                    public void windowClosed(WindowEvent e) {
+                                        if(datakonversi.getTable().getSelectedRow()!= -1){
+                                            tbDokter.setValueAt(datakonversi.getTable().getValueAt(datakonversi.getTable().getSelectedRow(),1).toString(),tbDokter.getSelectedRow(),1);
+                                            try{
+                                                tbDokter.setValueAt(Double.parseDouble(datakonversi.getTable().getValueAt(datakonversi.getTable().getSelectedRow(),3).toString()),tbDokter.getSelectedRow(),25);
+                                            }catch(Exception er){
+                                                JOptionPane.showMessageDialog(null,"Gagal mengambil nilai konversi, nilai barang satuan kecil dianggap bernilai 1..!!");
+                                                tbDokter.setValueAt(1,tbDokter.getSelectedRow(),25);
+                                            }
+
+                                            try{
+                                                tbDokter.setValueAt(Double.parseDouble(datakonversi.getTable().getValueAt(datakonversi.getTable().getSelectedRow(),0).toString()),tbDokter.getSelectedRow(),26);
+                                            }catch(Exception er){
+                                                JOptionPane.showMessageDialog(null,"Gagal mengambil nilai konversi, nilai barang satuan besar dianggap bernilai 1..!!");
+                                                tbDokter.setValueAt(1,tbDokter.getSelectedRow(),26);
+                                            }
                                         }
+                                        tbDokter.requestFocus();
+                                        datakonversi=null;
+                                    }
+                                });
 
-                                        try{
-                                            tbDokter.setValueAt(Double.parseDouble(datakonversi.getTable().getValueAt(datakonversi.getTable().getSelectedRow(),0).toString()),tbDokter.getSelectedRow(),26);
-                                        }catch(Exception er){
-                                            JOptionPane.showMessageDialog(null,"Gagal mengambil nilai konversi, nilai barang satuan besar dianggap bernilai 1..!!");
-                                            tbDokter.setValueAt(1,tbDokter.getSelectedRow(),26);
-                                        }   
-                                    }   
-                                    tbDokter.requestFocus();
-                                }
-                                @Override
-                                public void windowIconified(WindowEvent e) {}
-                                @Override
-                                public void windowDeiconified(WindowEvent e) {}
-                                @Override
-                                public void windowActivated(WindowEvent e) {}
-                                @Override
-                                public void windowDeactivated(WindowEvent e) {}
-                            });
+                                datakonversi.getTable().addKeyListener(new KeyListener() {
+                                    @Override
+                                    public void keyTyped(KeyEvent e) {}
+                                    @Override
+                                    public void keyPressed(KeyEvent e) {
+                                        if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                                            datakonversi.dispose();
+                                        }
+                                    }
+                                    @Override
+                                    public void keyReleased(KeyEvent e) {}
+                                });
+                                datakonversi.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight());
+                                datakonversi.setLocationRelativeTo(internalFrame1);
+                            }
+                            if (!datakonversi.isVisible()) {
+                                datakonversi.setSatuanKecil(tbDokter.getValueAt(tbDokter.getSelectedRow(),4).toString());
+                                datakonversi.isCek();
+                            }
 
-                            datakonversi.getTable().addKeyListener(new KeyListener() {
-                                @Override
-                                public void keyTyped(KeyEvent e) {}
-                                @Override
-                                public void keyPressed(KeyEvent e) {
-                                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                                        datakonversi.dispose();
-                                    }     
-                                }
-                                @Override
-                                public void keyReleased(KeyEvent e) {}
-                            }); 
-                            datakonversi.setSatuanKecil(tbDokter.getValueAt(tbDokter.getSelectedRow(),4).toString());
-                            datakonversi.isCek();
-                            datakonversi.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight());
-                            datakonversi.setLocationRelativeTo(internalFrame1);
-                            datakonversi.setVisible(true);
+                            if (datakonversi.isVisible()) {
+                                datakonversi.toFront();
+                            }else{
+                                datakonversi.setVisible(true);
+                            }
                         }else{
                             JOptionPane.showMessageDialog(null,"Silahkan masukkan jumlah pembelian terelebih dahulu..!!");
                         }

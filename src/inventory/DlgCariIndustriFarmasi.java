@@ -86,7 +86,6 @@ public final class DlgCariIndustriFarmasi extends javax.swing.JDialog {
         }
         tbKamar.setDefaultRenderer(Object.class, new WarnaTable());
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        TCari.setDocument(new batasInput((byte)100).getKata(TCari));
     }    
 
 
@@ -403,7 +402,7 @@ public final class DlgCariIndustriFarmasi extends javax.swing.JDialog {
                     tabMode.addRow(new Object[]{
                         rs.getString("kode_industri"),rs.getString("nama_industri"),rs.getString("alamat"),rs.getString("kota"),rs.getString("no_telp")
                     });
-                    iyembuilder.append("{\"KodeIF\":\"").append(rs.getString("kode_industri")).append("\",\"NamaIF\":\"").append(rs.getString("nama_industri")).append("\",\"Alamat\":\"").append(rs.getString("alamat")).append("\",\"Kota\":\"").append(rs.getString("kota")).append("\",\"NoTelp\":\"").append(rs.getString("no_telp")).append("\"},");
+                    iyembuilder.append("{\"KodeIF\":\"").append(String.valueOf(rs.getString("kode_industri")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"NamaIF\":\"").append(String.valueOf(rs.getString("nama_industri")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"Alamat\":\"").append(String.valueOf(rs.getString("alamat")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"Kota\":\"").append(String.valueOf(rs.getString("kota")).replace("\\","\\\\").replace("\"","\\\"")).append("\",\"NoTelp\":\"").append(String.valueOf(rs.getString("no_telp")).replace("\\","\\\\").replace("\"","\\\"")).append("\"},");
                 }
             } catch (Exception e) {
                 System.out.println(e);

@@ -1,5 +1,5 @@
 <?php
-    if(strpos($_SERVER['REQUEST_URI'],"pages")){
+    if(strpos(strtolower(rawurldecode($_SERVER['REQUEST_URI'])),"pages")){
         exit(header("Location:../index.php"));
     }
     
@@ -12,7 +12,7 @@
             "select bukti_penyerahan_resep_obat.photo from bukti_penyerahan_resep_obat where bukti_penyerahan_resep_obat.no_resep='".$noresep."'"
         );
         if($rsquerygambarpersetujuan= mysqli_fetch_array($querygambarpersetujuan)){
-            @$src = 'data: image/jpeg;base64,'.base64_encode(file_get_contents("http://".$_SERVER['HTTP_HOST']."/webapps/penyerahanresep/".$rsquerygambarpersetujuan["photo"]));
+            @$src = 'data: image/jpeg;base64,'.base64_encode(file_get_contents("http://".host()."/webapps/penyerahanresep/".$rsquerygambarpersetujuan["photo"]));
             echo "<div class='row clearfix'>
                         <div class='col-lg-12 col-md-12 col-sm-12 col-xs-12'>
                             <div class='card'>
@@ -104,10 +104,11 @@
                 $i++;
             }
             
-            if($i==0){
+            if($i==1){
                 $queryresepnonracikan = bukaquery(
-                    "select databarang.nama_brng,detailpiutang.aturan_pakai,detailpiutang.jml,kodesatuan.satuan
-                    from detailpiutang inner join bridging_resep_apotek_bpjs on bridging_resep_apotek_bpjs.no_sep_apotek=detailpiutang.nota_piutang  
+                    "select databarang.nama_brng,detailpiutang.aturan_pakai,detailpiutang.jumlah as jml,kodesatuan.satuan
+                    from detailpiutang inner join bridging_resep_apotek_bpjs on bridging_resep_apotek_bpjs.no_sep_apotek=detailpiutang.nota_piutang
+                    inner join databarang on databarang.kode_brng=detailpiutang.kode_brng inner join kodesatuan on kodesatuan.kode_sat=detailpiutang.kode_sat
                     where bridging_resep_apotek_bpjs.no_resep='$noresep'"
                 );
                 while($rsqueryresepnonracikan= mysqli_fetch_array($queryresepnonracikan)){

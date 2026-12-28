@@ -161,6 +161,7 @@ public final class DlgBarcodeRanap extends javax.swing.JDialog {
              }
         };
         tbObat.setModel(tabModeObat);
+        tbObat.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         //tbPenyakit.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbPenyakit.getBackground()));
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -509,8 +510,10 @@ public final class DlgBarcodeRanap extends javax.swing.JDialog {
     private void NoRawatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoRawatKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_ENTER){
             setNoRm(NoRawat.getText());
-            runBackground(() ->tampiltindakan());
-            runBackground(() ->tampilobat());
+            runBackground(() ->{
+                tampiltindakan();
+                tampilobat();
+            });
         }
     }//GEN-LAST:event_NoRawatKeyPressed
 
@@ -931,8 +934,6 @@ public final class DlgBarcodeRanap extends javax.swing.JDialog {
                 @Override
                 public void changedUpdate(DocumentEvent e) {
                     if(TCariObat.getText().length()>2){
-                        runBackground(() ->tampilobat());
-                    }if(TCariObat.getText().length()>2){
                         runBackground(() ->tampilobat());
                     }
                 }
