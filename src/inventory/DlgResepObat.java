@@ -1926,21 +1926,32 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("logo", Sequel.cariGambar("select setting.logo from setting"));
 
 // Room of the patient's current active stay (fallback: poli)
-            String noRawatResep = Sequel.cariIsi("select resep_obat.no_rawat from resep_obat where resep_obat.no_resep=?", NoResep.getText());
+            String noRawatResep = Sequel.cariIsi(
+                    "select resep_obat.no_rawat from resep_obat where resep_obat.no_resep=?",
+                    NoResep.getText()
+            );
+
             String kamarAktif = Sequel.cariIsi(
-                    "select bangsal.nm_bangsal from kamar_inap "
+                    "select concat(kamar.kd_kamar, ' - ', bangsal.nm_bangsal) "
+                    + "from kamar_inap "
                     + "inner join kamar on kamar.kd_kamar=kamar_inap.kd_kamar "
                     + "inner join bangsal on bangsal.kd_bangsal=kamar.kd_bangsal "
                     + "where kamar_inap.no_rawat=? and kamar_inap.stts_pulang='-' "
-                    + "order by kamar_inap.tgl_masuk desc, kamar_inap.jam_masuk desc limit 1", noRawatResep);
+                    + "order by kamar_inap.tgl_masuk desc, kamar_inap.jam_masuk desc limit 1",
+                    noRawatResep
+            );
+
             if (kamarAktif == null || kamarAktif.trim().equals("")) {
                 kamarAktif = Sequel.cariIsi(
-                        "select poliklinik.nm_poli from reg_periksa "
+                        "select concat(poliklinik.kd_poli, ' - ', poliklinik.nm_poli) "
+                        + "from reg_periksa "
                         + "inner join poliklinik on poliklinik.kd_poli=reg_periksa.kd_poli "
-                        + "where reg_periksa.no_rawat=?", noRawatResep);
+                        + "where reg_periksa.no_rawat=?",
+                        noRawatResep
+                );
             }
-            param.put("kamar", kamarAktif == null ? "" : kamarAktif);
 
+            param.put("kamar", kamarAktif == null ? "" : kamarAktif);
             if (Sequel.cariInteger(
                     "select count(*) from resep_obat inner join "
                     + "aturan_pakai on resep_obat.no_rawat=aturan_pakai.no_rawat and "

@@ -15,6 +15,15 @@ package simrskhanza;
 import rekammedis.RMObservasiPasienDialisis;
 import rekammedis.RMPelaksanaanInformasiEdukasiModif;
 import rekammedis.RMPrmrj;
+import java.awt.Component;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.swing.Icon;
+import javax.swing.JLabel;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.JPanel;
 
 import bridging.BPJSCekDataIndukKecelakaan;
 import bridging.BPJSCekSuplesiJasaRaharja;
@@ -293,6 +302,9 @@ import surat.SuratTidakHamil;
  */
 public final class DlgKasirRalan extends javax.swing.JDialog {
 
+    // status surkon per no_rawat: 1 = ada, 0 = belum. Non BPJS tidak diisi (tanpa ikon)
+    private final Map<String, Integer> statusSurkon = new ConcurrentHashMap<>();
+//    
     private final DefaultTableModel tabModekasir, tabModekasir2;
     private sekuel Sequel = new sekuel();
     private validasi Valid = new validasi();
@@ -347,7 +359,7 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
             } else if (i == 1) {
                 column.setPreferredWidth(180);
             } else if (i == 2) {
-                column.setPreferredWidth(65);
+                column.setPreferredWidth(85);
             } else if (i == 3) {
                 column.setPreferredWidth(170);
             } else if (i == 4) {
@@ -395,6 +407,19 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         } catch (Exception e) {
             tbKasirRalan.setDefaultRenderer(Object.class, new WarnaTable());
         }
+
+        // renderer khusus kolom No.RM (ikon surkon). Pakai instance baru agar ikon tidak bocor ke kolom lain
+        TableCellRenderer rendererDasar;
+        try {
+            if (koneksiDB.AKTIFKANWARNARALAN().equals("yes")) {
+                rendererDasar = new WarnaTableKasirRalan();
+            } else {
+                rendererDasar = new WarnaTable();
+            }
+        } catch (Exception e) {
+            rendererDasar = new WarnaTable();
+        }
+        tbKasirRalan.getColumnModel().getColumn(2).setCellRenderer(new RenderRMSurkon(rendererDasar));
 
         tabModekasir2 = new DefaultTableModel(null, new String[]{
             "Kode Dokter", "Dokter Rujukan", "Nomer RM", "Pasien",
@@ -6391,12 +6416,12 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
 
         jLabel16.setText("Poliklinik :");
         jLabel16.setName("jLabel16"); // NOI18N
-        jLabel16.setPreferredSize(new java.awt.Dimension(140, 23));
+        jLabel16.setPreferredSize(new java.awt.Dimension(90, 23));
         panelGlass7.add(jLabel16);
 
         CrPoli.setEditable(false);
         CrPoli.setName("CrPoli"); // NOI18N
-        CrPoli.setPreferredSize(new java.awt.Dimension(280, 23));
+        CrPoli.setPreferredSize(new java.awt.Dimension(200, 23));
         panelGlass7.add(CrPoli);
 
         BtnSeek4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
@@ -6411,7 +6436,36 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         });
         panelGlass7.add(BtnSeek4);
 
-        jPanel2.add(panelGlass7, java.awt.BorderLayout.CENTER);
+// Baris kedua : total kelengkapan (Surkon + SEP)
+        JPanel panelKelengkapan = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
+
+        jLabelCekSEPTotal = new widget.Label();
+        jLabelCekSEPTotal.setText("Cek Kelengkapan Total :");
+        jLabelCekSEPTotal.setFont(new java.awt.Font("Tahoma", 0, 9));
+        jLabelCekSEPTotal.setPreferredSize(new java.awt.Dimension(130, 23));
+        panelKelengkapan.add(jLabelCekSEPTotal);
+
+        jLabelValueCekSEPTotal = new widget.Label();
+        jLabelValueCekSEPTotal.setText("0");
+        jLabelValueCekSEPTotal.setFont(new java.awt.Font("Tahoma", 0, 9));
+        jLabelValueCekSEPTotal.setToolTipText("Lengkap = Surkon + SEP | (-) Surkon, (+) SEP = ada SEP tanpa Surkon | (+) Surkon, (-) SEP = ada Surkon tanpa SEP | Tidak Lengkap = tidak ada keduanya");
+        jLabelValueCekSEPTotal.setPreferredSize(new java.awt.Dimension(620, 23));
+        jLabelValueCekSEPTotal.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        panelKelengkapan.add(jLabelValueCekSEPTotal);
+
+//        jPanel2.add(panelGlass7, java.awt.BorderLayout.CENTER);
+// Panel induk untuk dua baris
+        JPanel panelFilter = new JPanel();
+        panelFilter.setLayout(new javax.swing.BoxLayout(panelFilter, javax.swing.BoxLayout.Y_AXIS));
+
+// Baris pertama: Dokter dan Poliklinik
+        panelFilter.add(panelGlass7);
+
+// Baris kedua: Total kelengkapan
+        panelFilter.add(panelKelengkapan);
+
+// Tampilkan ke jPanel2
+        jPanel2.add(panelFilter, java.awt.BorderLayout.CENTER);
 
         panelGlass8.setName("panelGlass8"); // NOI18N
         panelGlass8.setPreferredSize(new java.awt.Dimension(44, 44));
@@ -6462,20 +6516,19 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         cmbStatusBayar.setPreferredSize(new java.awt.Dimension(150, 23));
         panelGlass8.add(cmbStatusBayar);
 
-//      Tambahan
-        jLabelCekSEPTotal = new widget.Label();
-        jLabelCekSEPTotal.setText("Cek SEP Total :");
-        jLabelCekSEPTotal.setName("jLabelCekSEPTotal"); // NOI18N
-        jLabelCekSEPTotal.setPreferredSize(new java.awt.Dimension(100, 23));
-        panelGlass8.add(jLabelCekSEPTotal);
-
-        jLabelValueCekSEPTotal = new widget.Label();
-        jLabelValueCekSEPTotal.setText("0");
-        jLabelValueCekSEPTotal.setName("jLabelValueCekSEPTotal"); // NOI18N
-        jLabelValueCekSEPTotal.setPreferredSize(new java.awt.Dimension(350, 23));
-        jLabelValueCekSEPTotal.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        panelGlass8.add(jLabelValueCekSEPTotal);
-
+////      Tambahan
+//        jLabelCekSEPTotal = new widget.Label();
+//        jLabelCekSEPTotal.setText("Cek Surkon Total :");
+//        jLabelCekSEPTotal.setName("jLabelCekSEPTotal"); // NOI18N
+//        jLabelCekSEPTotal.setPreferredSize(new java.awt.Dimension(100, 23));
+//        panelGlass8.add(jLabelCekSEPTotal);
+//
+//        jLabelValueCekSEPTotal = new widget.Label();
+//        jLabelValueCekSEPTotal.setText("0");
+//        jLabelValueCekSEPTotal.setName("jLabelValueCekSEPTotal"); // NOI18N
+//        jLabelValueCekSEPTotal.setPreferredSize(new java.awt.Dimension(350, 23));
+//        jLabelValueCekSEPTotal.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+//        panelGlass8.add(jLabelValueCekSEPTotal);
         jPanel2.add(panelGlass8, java.awt.BorderLayout.PAGE_START);
 
         internalFrame1.add(jPanel2, java.awt.BorderLayout.PAGE_END);
@@ -6599,9 +6652,9 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
 
 //       Tambahan
         jLabelCekSEP = new widget.Label();
-        jLabelCekSEP.setText("Cek SEP :");
+        jLabelCekSEP.setText("Cek Surkon :");
         jLabelCekSEP.setName("jLabelCekSEP"); // NOI18N
-        jLabelCekSEP.setPreferredSize(new java.awt.Dimension(60, 23));
+        jLabelCekSEP.setPreferredSize(new java.awt.Dimension(85, 23));
         panelGlass9.add(jLabelCekSEP);
 
         jLabelValueCekSEP = new widget.Label();
@@ -16411,10 +16464,16 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
     private javax.swing.JMenuItem LembarResumeRajalGabungan;
     private widget.MenuItem MnCekDiagnosa;
     private widget.MenuItem MnCekResume;
+    // total surkon (panelGlass8)
     private widget.Label jLabelCekSEPTotal;
     private widget.Label jLabelValueCekSEPTotal;
+    // total SEP (panelGlass7, di samping tombol poliklinik)
+    private widget.Label jLabelTotalSEP;
+    private widget.Label jLabelValueTotalSEP;
+    // kelengkapan pasien terpilih (panelGlass9)
     private widget.Label jLabelCekSEP;
     private widget.Label jLabelValueCekSEP;
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private widget.Button BtnAll;
     private widget.Button BtnBatal;
@@ -16944,15 +17003,169 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
 //            }.execute();
 //        }
 //    }
+    private static class WrapLayout extends java.awt.FlowLayout {
+
+        WrapLayout(int align, int hgap, int vgap) {
+            super(align, hgap, vgap);
+        }
+
+        @Override
+        public Dimension preferredLayoutSize(java.awt.Container target) {
+            return layoutSize(target, true);
+        }
+
+        @Override
+        public Dimension minimumLayoutSize(java.awt.Container target) {
+            Dimension minimum = layoutSize(target, false);
+            minimum.width -= (getHgap() + 1);
+            return minimum;
+        }
+
+        private Dimension layoutSize(java.awt.Container target, boolean preferred) {
+            synchronized (target.getTreeLock()) {
+                java.awt.Container container = target;
+                while (container.getSize().width == 0 && container.getParent() != null) {
+                    container = container.getParent();
+                }
+                int targetWidth = container.getSize().width;
+                if (targetWidth == 0) {
+                    targetWidth = Integer.MAX_VALUE;
+                }
+
+                int hgap = getHgap();
+                int vgap = getVgap();
+                java.awt.Insets insets = target.getInsets();
+                int horizontalInsetsAndGap = insets.left + insets.right + (hgap * 2);
+                int maxWidth = targetWidth - horizontalInsetsAndGap;
+
+                Dimension dim = new Dimension(0, 0);
+                int rowWidth = 0;
+                int rowHeight = 0;
+
+                for (int i = 0; i < target.getComponentCount(); i++) {
+                    Component m = target.getComponent(i);
+                    if (m.isVisible()) {
+                        Dimension d = preferred ? m.getPreferredSize() : m.getMinimumSize();
+                        if (rowWidth + d.width > maxWidth && rowWidth > 0) {
+                            tambahBaris(dim, rowWidth, rowHeight);
+                            rowWidth = 0;
+                            rowHeight = 0;
+                        }
+                        if (rowWidth != 0) {
+                            rowWidth += hgap;
+                        }
+                        rowWidth += d.width;
+                        rowHeight = Math.max(rowHeight, d.height);
+                    }
+                }
+                tambahBaris(dim, rowWidth, rowHeight);
+
+                dim.width += horizontalInsetsAndGap;
+                dim.height += insets.top + insets.bottom + (vgap * 2);
+                return dim;
+            }
+        }
+
+        private void tambahBaris(Dimension dim, int rowWidth, int rowHeight) {
+            dim.width = Math.max(dim.width, rowWidth);
+            if (dim.height > 0) {
+                dim.height += getVgap();
+            }
+            dim.height += rowHeight;
+        }
+    }
+
+    private static class IkonStatus implements Icon {
+
+        private final java.awt.Color warna;
+        private final boolean ada;
+
+        IkonStatus(java.awt.Color warna, boolean ada) {
+            this.warna = warna;
+            this.ada = ada;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(warna);
+            g2.fillOval(x, y, 11, 11);
+            g2.setColor(java.awt.Color.WHITE);
+            g2.setStroke(new java.awt.BasicStroke(1.6f));
+            if (ada) {                       // tanda centang
+                g2.drawLine(x + 3, y + 6, x + 5, y + 8);
+                g2.drawLine(x + 5, y + 8, x + 8, y + 3);
+            } else {                         // tanda silang
+                g2.drawLine(x + 3, y + 3, x + 8, y + 8);
+                g2.drawLine(x + 8, y + 3, x + 3, y + 8);
+            }
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 11;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 11;
+        }
+    }
+
+    private class RenderRMSurkon implements TableCellRenderer {
+
+        private final TableCellRenderer dasar;
+        private final Icon ikonAda = new IkonStatus(new java.awt.Color(40, 160, 70), true);
+        private final Icon ikonBelum = new IkonStatus(new java.awt.Color(210, 60, 60), false);
+
+        RenderRMSurkon(TableCellRenderer dasar) {
+            this.dasar = dasar;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(javax.swing.JTable table, Object value, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+            Component c = dasar.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (c instanceof JLabel) {
+                JLabel lbl = (JLabel) c;
+                Icon ikon = null;
+                String tip = null;
+                try {
+                    int rowModel = table.convertRowIndexToModel(row);
+                    Object noRawat = table.getModel().getValueAt(rowModel, 11);   // kolom No.Rawat
+                    Integer st = noRawat == null ? null : statusSurkon.get(noRawat.toString());
+                    if (st != null) {
+                        ikon = (st == 1) ? ikonAda : ikonBelum;
+                        tip = (st == 1) ? "Sudah ada surat kontrol" : "Belum ada surat kontrol";
+                    }
+                } catch (Exception e) {
+                    // abaikan, tampil tanpa ikon
+                }
+                lbl.setIcon(ikon);
+                lbl.setIconTextGap(5);
+                lbl.setToolTipText(tip);
+            }
+            return c;
+        }
+    }
+
     private void tampilkasir() {
         if (ceksukses == false) {
             ceksukses = true;
 
             Valid.tabelKosong(tabModekasir);
+            statusSurkon.clear();
             jLabelValueCekSEPTotal.setText("...");
+//            jLabelValueTotalSEP.setText("...");
             new SwingWorker<Void, Object[]>() {
-                // penghitung SEP untuk data yang ditampilkan
+                // penghitung untuk data yang ditampilkan
                 int totalPasien = 0;
+                int lengkap = 0;        // ada Surkon + ada SEP
+                int sepSaja = 0;        // tidak ada Surkon + ada SEP
+                int surkonSaja = 0;     // ada Surkon + tidak ada SEP
+                int kosong = 0;         // tidak ada keduanya
                 int adaSEP = 0;
                 int belumSEP = 0;
                 int nonBPJS = 0;
@@ -16965,6 +17178,9 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
                                 + "reg_periksa.kd_dokter,dokter.nm_dokter,reg_periksa.no_rkm_medis,pasien.nm_pasien,poliklinik.nm_poli,"
                                 + "reg_periksa.p_jawab,reg_periksa.almt_pj,reg_periksa.hubunganpj,reg_periksa.biaya_reg,reg_periksa.stts,penjab.png_jawab,concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur)as umur, "
                                 + "reg_periksa.status_bayar,reg_periksa.status_poli,reg_periksa.kd_pj,reg_periksa.kd_poli,pasien.no_tlp, "
+                                + "(select count(*) from bridging_surat_kontrol_bpjs "
+                                + "inner join bridging_sep on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep "
+                                + "where bridging_sep.no_rawat=reg_periksa.no_rawat) as jml_surkon, "
                                 + "(select count(*) from bridging_sep where bridging_sep.no_rawat=reg_periksa.no_rawat) as jml_sep "
                                 + "from reg_periksa inner join dokter on reg_periksa.kd_dokter=dokter.kd_dokter inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "
                                 + "inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli inner join penjab on reg_periksa.kd_pj=penjab.kd_pj where  "
@@ -17002,11 +17218,29 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
                             while (rskasir.next()) {
                                 i++;
 
-                                // hitung SEP: pasien BPJS (kd_pj = BPJ / A79)
+                                // hitung surkon & SEP: pasien BPJS (kd_pj = BPJ / A79)
                                 totalPasien++;
                                 String kdPj = rskasir.getString("kd_pj");
                                 if (kdPj != null && (kdPj.equals("BPJ") || kdPj.equals("A79"))) {
-                                    if (rskasir.getInt("jml_sep") > 0) {
+                                    boolean adaSurkonRow = rskasir.getInt("jml_surkon") > 0;
+                                    boolean adaSepRow = rskasir.getInt("jml_sep") > 0;
+
+                                    // ikon di kolom No.RM tetap berdasarkan surkon
+                                    statusSurkon.put(rskasir.getString("no_rawat"), adaSurkonRow ? 1 : 0);
+
+                                    // kategori kelengkapan
+                                    if (adaSurkonRow && adaSepRow) {
+                                        lengkap++;
+                                    } else if (!adaSurkonRow && adaSepRow) {
+                                        sepSaja++;
+                                    } else if (adaSurkonRow && !adaSepRow) {
+                                        surkonSaja++;
+                                    } else {
+                                        kosong++;
+                                    }
+
+                                    // total SEP (panelGlass7)
+                                    if (adaSepRow) {
                                         adaSEP++;
                                     } else {
                                         belumSEP++;
@@ -17014,7 +17248,6 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
                                 } else {
                                     nonBPJS++;
                                 }
-
                                 publish(new Object[]{
                                     rskasir.getString(5), rskasir.getString(6), rskasir.getString(7), rskasir.getString(8) + " (" + rskasir.getString("umur") + ")",
                                     rskasir.getString(9), rskasir.getString(10), rskasir.getString(11), rskasir.getString(12), Valid.SetAngka(rskasir.getDouble(13)),
@@ -17049,11 +17282,20 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
                 @Override
                 protected void done() {
                     LCount.setText("" + i);
+                    // total kelengkapan (panelGlass8)
                     jLabelValueCekSEPTotal.setText(
-                            totalPasien + " pasien | Ada SEP: " + adaSEP
-                            + " | Belum SEP: " + belumSEP
+                            totalPasien + " pasien | Lengkap: " + lengkap
+                            + " | (-) Surkon, (+) SEP: " + sepSaja
+                            + " | (+) Surkon, (-) SEP: " + surkonSaja
+                            + " | Tidak Lengkap: " + kosong
                             + " | Non BPJS: " + nonBPJS);
+                    // total SEP (panelGlass7, samping tombol poliklinik)
+//                    jLabelValueTotalSEP.setText(
+//                            totalPasien + " pasien | Ada SEP: " + adaSEP
+//                            + " | Belum SEP: " + belumSEP
+//                            + " | Non BPJS: " + nonBPJS);
                     ceksukses = false;
+                    tbKasirRalan.repaint();
                 }
             }.execute();
         }
@@ -17155,32 +17397,49 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
             TNoRMCari.setText(tbKasirRalan.getValueAt(tbKasirRalan.getSelectedRow(), 2).toString());
             TPasienCari.setText(tbKasirRalan.getValueAt(tbKasirRalan.getSelectedRow(), 3).toString());
 
-            // cek SEP pasien yang dipilih
+            // cek kelengkapan (Surkon + SEP) pasien yang dipilih
             Object objKdPj = tbKasirRalan.getValueAt(tbKasirRalan.getSelectedRow(), 17);
             String kdPj = objKdPj == null ? "" : objKdPj.toString().trim();
 
             if (kdPj.equals("BPJ") || kdPj.equals("A79")) {
-                PreparedStatement psSEP = null;
-                ResultSet rsSEP = null;
+                PreparedStatement psCek = null;
+                ResultSet rsCek = null;
                 try {
-                    psSEP = koneksi.prepareStatement("select count(*) from bridging_sep where no_rawat=?");
-                    psSEP.setString(1, TNoRw.getText());
-                    rsSEP = psSEP.executeQuery();
-                    if (rsSEP.next() && rsSEP.getInt(1) > 0) {
-                        jLabelValueCekSEP.setText("Ada SEP");
+                    psCek = koneksi.prepareStatement(
+                            "select "
+                            + "(select count(*) from bridging_sep where bridging_sep.no_rawat=?) as jml_sep, "
+                            + "(select count(*) from bridging_surat_kontrol_bpjs "
+                            + "inner join bridging_sep on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep "
+                            + "where bridging_sep.no_rawat=?) as jml_surkon");
+                    psCek.setString(1, TNoRw.getText());
+                    psCek.setString(2, TNoRw.getText());
+                    rsCek = psCek.executeQuery();
+                    if (rsCek.next()) {
+                        boolean adaSep = rsCek.getInt("jml_sep") > 0;
+                        boolean adaSurkon = rsCek.getInt("jml_surkon") > 0;
+
+                        if (adaSurkon && adaSep) {
+                            jLabelValueCekSEP.setText("Lengkap");
+                        } else if (!adaSurkon && adaSep) {
+                            jLabelValueCekSEP.setText("(-) Surkon, (+) SEP");
+                        } else if (adaSurkon && !adaSep) {
+                            jLabelValueCekSEP.setText("(+) Surkon, (-) SEP");
+                        } else {
+                            jLabelValueCekSEP.setText("Tidak Lengkap");
+                        }
                     } else {
-                        jLabelValueCekSEP.setText("Belum ada SEP");
+                        jLabelValueCekSEP.setText("-");
                     }
                 } catch (Exception e) {
                     jLabelValueCekSEP.setText("-");
                     System.out.println("Notifikasi : " + e);
                 } finally {
                     try {
-                        if (rsSEP != null) {
-                            rsSEP.close();
+                        if (rsCek != null) {
+                            rsCek.close();
                         }
-                        if (psSEP != null) {
-                            psSEP.close();
+                        if (psCek != null) {
+                            psCek.close();
                         }
                     } catch (Exception e) {
                         System.out.println("Notifikasi : " + e);

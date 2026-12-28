@@ -18,6 +18,14 @@ import rekammedis.RMObservasiPasienDialisis;
 import rekammedis.RMPelaksanaanInformasiEdukasiModif;
 import rekammedis.RMEdukasiPasienKeluargaRawatJalan;
 import inventory.DlgValidasiHighAlertPerawat;
+import java.awt.Component;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.swing.Icon;
+import javax.swing.JLabel;
+import javax.swing.table.TableCellRenderer;
 //
 import bridging.BPJSCekDataIndukKecelakaan;
 import bridging.BPJSCekSuplesiJasaRaharja;
@@ -241,6 +249,12 @@ import surat.SuratSerahTerimaBarangAnggotaTubuh;
  */
 public class DlgKamarInap extends javax.swing.JDialog {
 
+    // status surkon per no_rawat: 1 = ada, 0 = belum. Non BPJS tidak diisi (tanpa ikon)
+    private final Map<String, Integer> statusSurkon = new ConcurrentHashMap<>();
+    // status billing per no_rawat: 1 = ada, 0 = belum (semua jenis bayar)
+    private final Map<String, Integer> statusBilling = new ConcurrentHashMap<>();
+
+    //
     private final DefaultTableModel tabMode;
     private Connection koneksi = koneksiDB.condb();
     private sekuel Sequel = new sekuel();
@@ -291,7 +305,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
             if (i == 0) {
                 column.setPreferredWidth(105);
             } else if (i == 1) {
-                column.setPreferredWidth(70);
+                column.setPreferredWidth(90);
             } else if (i == 2) {
                 column.setPreferredWidth(170);
             } else if (i == 3) {
@@ -305,7 +319,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
             } else if (i == 7) {
                 column.setPreferredWidth(150);
             } else if (i == 8) {
-                column.setPreferredWidth(75);
+                column.setPreferredWidth(95);
             } else if (i == 9) {
                 column.setPreferredWidth(90);
             } else if (i == 10) {
@@ -334,6 +348,9 @@ public class DlgKamarInap extends javax.swing.JDialog {
             }
         }
         tbKamIn.setDefaultRenderer(Object.class, new WarnaTable());
+//      tambahan
+        tbKamIn.getColumnModel().getColumn(1).setCellRenderer(new RenderRMSurkon(new WarnaTable()));
+        tbKamIn.getColumnModel().getColumn(8).setCellRenderer(new RenderBilling(new WarnaTable()));
 
         norawat.setDocument(new batasInput((byte) 17).getKata(norawat));
         kdkamar.setDocument(new batasInput((byte) 15).getKata(kdkamar));
@@ -8335,7 +8352,17 @@ public class DlgKamarInap extends javax.swing.JDialog {
         cacherawatinap.SetStatusBayar(cmbStatusBayar.getSelectedItem().toString());
         cacherawatinap.SetKamar(BangsalCari.getText());
 
-        cacherawatinap.clearDataPasien();
+//        cacherawatinap.clearDataPasien();
+        if (!cacherawatinap.getDataPasien().isEmpty()) {
+            for (Object[] baris : cacherawatinap.getDataPasien()) {
+                tabMode.addRow(baris);
+            }
+            LCount.setText("" + tabMode.getRowCount());
+            cacherawatinap.clearDataPasien();
+            muatStatusIkon();   // <-- tambahkan di sini
+        } else {
+            tampil();
+        }
         for (i = 0; i < tabMode.getRowCount(); i++) {
             Object[] baris = new Object[tabMode.getColumnCount()];
             for (int j = 0; j < tabMode.getColumnCount(); j++) {
@@ -20754,6 +20781,146 @@ public class DlgKamarInap extends javax.swing.JDialog {
             MnIntervensiNyeriNonFarmakologi, MnPengajuanCutiPerawatanPasien, MnCheckListKriteriaMasukIsolasi, MnCheckListKriteriaKeluarIsolasi, MnAdmisiSkoringTOLAC, MnMonitoringTOLAC, MnHasilPersalinanTOLAC, MnLaporanReaksiTranfusi;
     private widget.Menu MnHasilUSG, MnHasilEndoskopi, MnCatatanObservasi, MnEdukasi, MnSuratPersetujuan, MnHasilPemeriksaanAlat;
 
+//
+    private static class IkonStatus implements Icon {
+
+        private final java.awt.Color warna;
+        private final boolean ada;
+
+        IkonStatus(java.awt.Color warna, boolean ada) {
+            this.warna = warna;
+            this.ada = ada;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(warna);
+            g2.fillOval(x, y, 11, 11);
+            g2.setColor(java.awt.Color.WHITE);
+            g2.setStroke(new java.awt.BasicStroke(1.6f));
+            if (ada) {
+                g2.drawLine(x + 3, y + 6, x + 5, y + 8);
+                g2.drawLine(x + 5, y + 8, x + 8, y + 3);
+            } else {
+                g2.drawLine(x + 3, y + 3, x + 8, y + 8);
+                g2.drawLine(x + 8, y + 3, x + 3, y + 8);
+            }
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 11;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 11;
+        }
+    }
+
+    private class RenderRMSurkon implements TableCellRenderer {
+
+        private final TableCellRenderer dasar;
+        private final Icon ikonAda = new IkonStatus(new java.awt.Color(40, 160, 70), true);
+        private final Icon ikonBelum = new IkonStatus(new java.awt.Color(210, 60, 60), false);
+
+        RenderRMSurkon(TableCellRenderer dasar) {
+            this.dasar = dasar;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+            Component c = dasar.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (c instanceof JLabel) {
+                JLabel lbl = (JLabel) c;
+                Icon ikon = null;
+                String tip = null;
+                try {
+                    int rowModel = table.convertRowIndexToModel(row);
+                    Object noRawat = table.getModel().getValueAt(rowModel, 0);   // kolom No.Rawat
+                    Integer st = noRawat == null ? null : statusSurkon.get(noRawat.toString());
+                    if (st != null) {
+                        ikon = (st == 1) ? ikonAda : ikonBelum;
+                        tip = (st == 1) ? "Sudah ada surat kontrol" : "Belum ada surat kontrol";
+                    }
+                } catch (Exception e) {
+                    // tampil tanpa ikon
+                }
+                lbl.setIcon(ikon);
+                lbl.setIconTextGap(5);
+                lbl.setToolTipText(tip);
+            }
+            return c;
+        }
+    }
+//     
+
+    private static class IkonBilling implements Icon {
+
+        private final boolean ada;
+
+        IkonBilling(boolean ada) {
+            this.ada = ada;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            if (ada) {
+                g2.setColor(new java.awt.Color(30, 110, 200));
+                g2.fillRect(x, y, 10, 12);
+                g2.setColor(java.awt.Color.WHITE);
+                g2.drawLine(x + 2, y + 3, x + 7, y + 3);
+                g2.drawLine(x + 2, y + 6, x + 7, y + 6);
+                g2.drawLine(x + 2, y + 9, x + 5, y + 9);
+            } else {
+                g2.setColor(new java.awt.Color(150, 150, 150));
+                g2.drawRect(x, y, 9, 11);
+            }
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 10;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 12;
+        }
+    }
+
+    private class RenderBilling implements TableCellRenderer {
+
+        private final TableCellRenderer dasar;
+        private final Icon ikonAda = new IkonBilling(true);
+        private final Icon ikonBelum = new IkonBilling(false);
+
+        RenderBilling(TableCellRenderer dasar) {
+            this.dasar = dasar;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+            Component c = dasar.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (c instanceof JLabel) {
+                JLabel lbl = (JLabel) c;
+                Object noRawat = table.getModel().getValueAt(table.convertRowIndexToModel(row), 0);
+                Integer st = noRawat == null ? null : statusBilling.get(noRawat.toString());
+                lbl.setIcon(st == null ? null : (st == 1 ? ikonAda : ikonBelum));
+                lbl.setToolTipText(st == null ? null : (st == 1 ? "Sudah ada billing" : "Belum ada billing"));
+                lbl.setIconTextGap(5);
+            }
+            return c;
+        }
+    }
+
     private void tampil() {
         if (ceksukses == false) {
             ceksukses = true;
@@ -20782,18 +20949,36 @@ public class DlgKamarInap extends javax.swing.JDialog {
                         + "kamar_inap.tgl_masuk like '%" + TCari.getText().trim() + "%' or dokter.nm_dokter like '%" + TCari.getText().trim() + "%' or kamar_inap.stts_pulang like '%" + TCari.getText().trim() + "%' or "
                         + "kamar_inap.tgl_keluar like '%" + TCari.getText().trim() + "%' or penjab.png_jawab like '%" + TCari.getText().trim() + "%' or pasien.agama like '%" + TCari.getText().trim() + "%') " + terbitsep;
             }
+//
+            statusSurkon.clear();
+            statusBilling.clear();
 
             Valid.tabelKosong(tabMode);
             new SwingWorker<Void, Object[]>() {
                 @Override
                 protected Void doInBackground() {
                     try {
+//                        ps = koneksi.prepareStatement(
+//                                "select kamar_inap.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab) as alamat,reg_periksa.p_jawab,reg_periksa.hubunganpj,"
+//                                + "penjab.png_jawab,concat(kamar_inap.kd_kamar,' ',bangsal.nm_bangsal) as kamar,kamar_inap.trf_kamar,kamar_inap.diagnosa_awal,kamar_inap.diagnosa_akhir,"
+//                                + "kamar_inap.tgl_masuk,kamar_inap.jam_masuk,if(kamar_inap.tgl_keluar='0000-00-00','',kamar_inap.tgl_keluar) as tgl_keluar,if(kamar_inap.jam_keluar='00:00:00','',kamar_inap.jam_keluar) as jam_keluar,"
+//                                + "kamar_inap.ttl_biaya,kamar_inap.stts_pulang,kamar_inap.lama,dokter.nm_dokter,kamar_inap.kd_kamar,reg_periksa.kd_pj,concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur)as umur,reg_periksa.status_bayar, "
+//                                + "pasien.agama from kamar_inap inner join reg_periksa on kamar_inap.no_rawat=reg_periksa.no_rawat inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "
+//                                + "inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar inner join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "
+//                                + "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join dokter on reg_periksa.kd_dokter=dokter.kd_dokter "
+//                                + "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "
+//                                + (namadokter.equals("") ? "where " + key + " " + order : "inner join dpjp_ranap on dpjp_ranap.no_rawat=reg_periksa.no_rawat where dpjp_ranap.kd_dokter='" + namadokter + "' and " + key + " " + order));
                         ps = koneksi.prepareStatement(
                                 "select kamar_inap.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab) as alamat,reg_periksa.p_jawab,reg_periksa.hubunganpj,"
                                 + "penjab.png_jawab,concat(kamar_inap.kd_kamar,' ',bangsal.nm_bangsal) as kamar,kamar_inap.trf_kamar,kamar_inap.diagnosa_awal,kamar_inap.diagnosa_akhir,"
                                 + "kamar_inap.tgl_masuk,kamar_inap.jam_masuk,if(kamar_inap.tgl_keluar='0000-00-00','',kamar_inap.tgl_keluar) as tgl_keluar,if(kamar_inap.jam_keluar='00:00:00','',kamar_inap.jam_keluar) as jam_keluar,"
                                 + "kamar_inap.ttl_biaya,kamar_inap.stts_pulang,kamar_inap.lama,dokter.nm_dokter,kamar_inap.kd_kamar,reg_periksa.kd_pj,concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur)as umur,reg_periksa.status_bayar, "
-                                + "pasien.agama from kamar_inap inner join reg_periksa on kamar_inap.no_rawat=reg_periksa.no_rawat inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "
+                                + "pasien.agama,"
+                                + "(select count(*) from bridging_surat_kontrol_bpjs "
+                                + "inner join bridging_sep on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep "
+                                + "where bridging_sep.no_rawat=kamar_inap.no_rawat) as jml_surkon, "
+                                + "exists(select 1 from billing where billing.no_rawat=kamar_inap.no_rawat) as ada_billing "
+                                + "from kamar_inap inner join reg_periksa on kamar_inap.no_rawat=reg_periksa.no_rawat inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "
                                 + "inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar inner join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "
                                 + "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join dokter on reg_periksa.kd_dokter=dokter.kd_dokter "
                                 + "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "
@@ -20803,6 +20988,12 @@ public class DlgKamarInap extends javax.swing.JDialog {
                             i = 0;
                             while (rs.next()) {
                                 i++;
+                                //                                    
+                                String kdPj = rs.getString("kd_pj");
+                                if (kdPj != null && (kdPj.equals("BPJ") || kdPj.equals("A79"))) {
+                                    statusSurkon.put(rs.getString("no_rawat"), rs.getInt("jml_surkon") > 0 ? 1 : 0);
+                                }
+                                statusBilling.put(rs.getString("no_rawat"), rs.getInt("ada_billing"));
                                 publish(new Object[]{
                                     rs.getString("no_rawat"), rs.getString("no_rkm_medis"), rs.getString("nm_pasien") + " (" + rs.getString("umur") + ")",
                                     rs.getString("alamat"), rs.getString("p_jawab"), rs.getString("hubunganpj"), rs.getString("png_jawab"),
@@ -20867,10 +21058,26 @@ public class DlgKamarInap extends javax.swing.JDialog {
                 @Override
                 protected void done() {
                     LCount.setText("" + i);
+                    tbKamIn.repaint();
                     ceksukses = false;
                 }
             }.execute();
         }
+    }
+
+    private void muatStatusIkon() {
+        for (int r = 0; r < tabMode.getRowCount(); r++) {
+            String noRawat = tabMode.getValueAt(r, 0).toString();
+            if (noRawat.equals("")) {
+                continue;
+            }
+            statusBilling.put(noRawat, Sequel.cariInteger("select exists(select 1 from billing where no_rawat=?)", noRawat));
+            if (Sequel.cariInteger("select count(*) from reg_periksa where no_rawat=? and kd_pj in ('BPJ','A79')", noRawat) > 0) {
+                statusSurkon.put(noRawat, Sequel.cariInteger("select exists(select 1 from bridging_sep inner join bridging_surat_kontrol_bpjs "
+                        + "on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep where bridging_sep.no_rawat=?)", noRawat));
+            }
+        }
+        tbKamIn.repaint();
     }
 
     public void emptTeks() {
@@ -20940,12 +21147,24 @@ public class DlgKamarInap extends javax.swing.JDialog {
                     + "WHERE rp.no_rawat = '" + norawat.getText() + "'"
             );
 
-            String tampilanStatus = statusKontrol.equals("")
-                    ? "Data Tidak Ditemukan"
-                    : statusKontrol.replace("Ada", "<b>Ada</b>")
-                            .replace("Belum", "<b>Belum</b>");
+            String tampilanStatus;
 
-            jLabelValueStatusKontrol.setText("<html>" + tampilanStatus + "</html>");
+            if (statusKontrol.equals("")) {
+                tampilanStatus = "Data Tidak Ditemukan";
+            } else if (statusKontrol.equals("Ada Surat Kontrol")) {
+                tampilanStatus = "<b>(+) Surkon </b>";
+            } else if (statusKontrol.equals("Belum Ada Surat Kontrol")) {
+                tampilanStatus = "<b>(-) Surkon</b>";
+            } else {
+                tampilanStatus = statusKontrol;
+            }
+
+            String billingTeks = "";
+            if (!norawat.getText().equals("")) {
+                billingTeks = Sequel.cariInteger("select count(*) from billing where no_rawat=?", norawat.getText()) > 0
+                        ? " | <b>(+) Billing</b>" : " | <b>(-) Billing</b>";
+            }
+            jLabelValueStatusKontrol.setText("<html>" + tampilanStatus + billingTeks + "</html>");
         }
 
     }
